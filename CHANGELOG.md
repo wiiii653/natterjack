@@ -2,6 +2,7 @@
 
 ## 1.2.1-dev · Fixes (in development)
 
+- **Crunch now sounds as designed.** 1.2.0 never told Crunch the sample rate it runs at. With **Filter** on, which is the default, Crunch was silent, so **Mix** only turned the track down, to nothing at 100%, and Level steps, Rate, Push, Low and High did nothing. With Filter off, Low still did nothing. Mix and most other controls were only picked up when playback started. A song that uses Crunch will sound different, and usually louder, than in 1.2.0. Songs with Crunch Mix at 0% are unchanged. See [ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121).
 - With two MIDI outputs, losing one device no longer disconnects the other. The app names the missing device and the other output keeps playing without a gap. A lost second device can be replaced or switched off in **Split MIDI** without closing the first. See [ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121).
 - The window always fits the screen. On displays too small for 880 × 600 plus a title bar, such as 1366 × 768 at 125%, the lower edge could be off the screen with no way to shrink the window. See [ADR 037](docs/ADR/037-responsive-layout.md).
 - The README explains the first launch on Windows and names the versions that can open each kind of project correctly.

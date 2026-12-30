@@ -563,6 +563,81 @@ TEST_CASE("Crunch is before the fader, included in stems and independent per tra
     }
 }
 
+TEST_CASE("The engine runs Crunch at the device rate, on every track and while playing") {
+    // Every other engine test compares one engine render with another. This one
+    // compares the engine with a Crunch that the test prepared itself.
+    Project dry = baseProject();
+    for (auto& track : dry.tracks) {
+        track.gain = 0; // unity gain and centre pan: a stem is the track's own source
+        track.pan = 0;
+    }
+    const auto config = settings(1, 3, 12, 6, -4, 1, 100);
+    for (int rate : {8000, 44100, 48000, 96000, 192000}) {
+        CAPTURE(rate);
+        const int block = 256;
+        const int frames = rate / 2 / block * block;
+        const int change = frames / 2 / block * block;
+        for (int track = 0; track < 4; ++track) {
+            CAPTURE(track);
+            const auto source = renderProjectStem(dry, rate, frames, track, false);
+            Project wet = dry;
+            wet.tracks[size_t(track)].crunch = config;
+            CHECK(renderProjectStem(wet, rate, frames, track, false).left
+                  == runCrunch(config, rate, source.left));
+
+            // Turned up in the middle of a pattern.
+            auto engine = prepared(dry, rate);
+            fx::Crunch reference;
+            reference.prepare(rate);
+            Rendered live(frames);
+            std::vector<float> expected;
+            for (int at = 0; at < frames; at += block) {
+                if (at == change) engine->tracks[size_t(track)].crunch.apply(config);
+                reference.block(at < change ? fx::Crunch::Settings{} : config);
+                float* planes[]{live.left.data() + at, live.right.data() + at};
+                engine->render(planes, 2, block, track);
+                for (int i = at; i < at + block; ++i)
+                    expected.push_back(reference.process(source.left[size_t(i)]));
+            }
+            CHECK(live.left == expected);
+            CHECK(live.left != source.left);
+        }
+    }
+}
+
+TEST_CASE("Every Crunch control is heard from its default setting") {
+    Project dry = baseProject();
+    for (auto& track : dry.tracks) track.gain = 0;
+    const auto power = [](const std::vector<float>& a, const std::vector<float>* b = nullptr) {
+        double sum = 0;
+        for (size_t i = 0; i < a.size(); ++i) {
+            const double value = double(a[i]) - (b ? double((*b)[i]) : 0.0);
+            sum += value * value;
+        }
+        return std::sqrt(sum / double(a.size()));
+    };
+    const std::array<int, fx::Crunch::count> moved{2, 5, 18, 12, 12, 0, 40};
+    for (int track = 0; track < 4; ++track) {
+        CAPTURE(track);
+        const auto source = renderProjectStem(dry, 48000, 24000, track, false);
+        Project wet = dry;
+        auto& crunch = wet.tracks[size_t(track)].crunch;
+        crunch.values[size_t(fx::Crunch::mix)] = 100;
+        const auto base = renderProjectStem(wet, 48000, 24000, track, false);
+        // The effect colours the sound. It must not make the track vanish. The
+        // hats of Drum 09 lose the most, about half, to the output filter.
+        CHECK(power(base.left) > 0.25 * power(source.left));
+        for (int i = 0; i < fx::Crunch::count; ++i) {
+            CAPTURE(i);
+            const int before = crunch.values[size_t(i)];
+            crunch.values[size_t(i)] = moved[size_t(i)];
+            const auto after = renderProjectStem(wet, 48000, 24000, track, false);
+            crunch.values[size_t(i)] = before;
+            CHECK(power(after.left, &base.left) > 0.01 * power(base.left));
+        }
+    }
+}
+
 TEST_CASE("Crunch renders deterministically across blocks, restart and export") {
     const Project wet = wetProject();
     for (int rate : {44100, 48000, 96000}) {

@@ -2,7 +2,7 @@
 
 ## Implemented
 
-- 1.2.1 fixes, in development on `fix/1.2.1`. Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
+- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 
 - Version 1.2.0, the first stable release, was published on 2026-12-20 from commit `94fb266`. Nobody has reported a hands-on test of it yet.
 
