@@ -1,6 +1,7 @@
 #include "project/Settings.h"
 #include <doctest/doctest.h>
 #include <fstream>
+#include <iterator>
 #include <random>
 
 namespace {
@@ -49,4 +50,12 @@ TEST_CASE("Settings already saved under the new name are never replaced") {
     CHECK_FALSE(fb::adoptOldSettings(data.path));
     CHECK(fs::is_empty(data.path / "Natterjack"));
     CHECK(read(data.path / "FreeBirth" / "Favorites.txt") == "old");
+}
+
+TEST_CASE("The notice shipped with the app names this version") {
+    // Packaging refuses a mismatch as well, but only after a full build.
+    std::ifstream in(std::filesystem::path(NATTERJACK_FIXTURE_DIR) / "../../../NOTICE.md");
+    REQUIRE(in.good());
+    const std::string notice(std::istreambuf_iterator<char>(in), {});
+    CHECK(notice.find("The combined Natterjack " NATTERJACK_VERSION " desktop binaries") != std::string::npos);
 }
