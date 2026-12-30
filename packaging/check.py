@@ -13,6 +13,7 @@ import tarfile
 import zipfile
 
 import license_gate
+import links
 
 ROOT = Path(__file__).resolve().parents[1]
 # License files from the exact pins declared by CMakeLists.txt.
@@ -78,9 +79,10 @@ def package_links(text, doc, commit):
         link, hash_mark, anchor = match[1].partition("#")
         if not link or re.match(r"[a-z][a-z0-9+.-]*:", link, re.I):
             return match[0]
+        broken = links.problem(doc, match[1])
+        require(not broken, broken)
         path = posixpath.normpath(posixpath.join(posixpath.dirname(doc), link))
         source = ROOT / path
-        require(not path.startswith("../") and source.exists(), f"Broken link in {doc}: {link}")
         if path in DOCS:
             link = posixpath.relpath(DOCS[path], posixpath.dirname(DOCS[doc]) or ".")
         else:

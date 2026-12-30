@@ -62,6 +62,19 @@ bool Ports::available() {
     return true;
 }
 
+int Ports::takeLost() {
+    if (!present[0]) return 0;
+    const auto found = factory.available();
+    for (unsigned p = 0; p < 2; ++p) {
+        if (!present[p] || lost[p] || presentIn(found,info[p])) continue;
+        lost[p] = true;
+        // A driver that blocks on the missing device fills its own queue later.
+        reportedOverload[p] = true;
+        return int(p+1);
+    }
+    return 0;
+}
+
 std::array<bool,2> Ports::stopActive() {
     output.route(0,{});
     std::array<std::unique_ptr<OutputDevice>,2> reclaimed;
@@ -85,7 +98,7 @@ void Ports::clearState() {
     }
     layout = {};
     map = PortMap{};
-    reportedOverload = {};
+    reportedOverload = lost = {};
 }
 
 void Ports::close() {
@@ -156,7 +169,9 @@ bool Ports::setSplit(const DeviceInfo* port, Split next, unsigned selection, con
         if (!candidate) return false;
     }
     const auto found = factory.available();
-    if (!presentIn(found,info[0]) || (present[1] && !presentIn(found,info[1]))) {
+    // Output 2 only matters here if it stays: replacing a lost one must not
+    // close output 1.
+    if (!presentIn(found,info[0]) || (reuse && !presentIn(found,info[1]))) {
         close();
         return false;
     }
@@ -177,6 +192,7 @@ bool Ports::setSplit(const DeviceInfo* port, Split next, unsigned selection, con
             present[1] = false;
             info[1] = {};
         }
+        lost[1] = false;
     }
     layout = port ? next : Split{};
     if (!route(selection,routing)) {
@@ -198,7 +214,7 @@ bool Ports::route(unsigned selection, const Routing& routing) {
         map = next;
     }
     output.route(selection,routing,map.destination(routing.offsetMs()));
-    reportedOverload = {};
+    reportedOverload = lost;
     if (!ensureWorkers()) {
         stopActive();
         clearState();

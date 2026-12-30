@@ -39,6 +39,14 @@ public:
     void linkOffsets() noexcept { layout.offsetMs.reset(); }
     std::string secondId() const { return present[1] ? info[1].id : std::string{}; }
     bool available();
+    // A device that has disappeared since the last call, as output 1 or 2, else
+    // 0. Each loss is reported once per connection. The other output keeps
+    // playing; the lost one stays assigned until the ports are closed.
+    int takeLost();
+    // At least one connected device was still listed at the last takeLost().
+    bool anyPresent() const noexcept {
+        return (present[0] && !lost[0]) || (present[1] && !lost[1]);
+    }
     bool setSplit(const DeviceInfo* port, Split next, unsigned selection, const Routing& routing);
     bool route(unsigned selection, const Routing& routing);
     void close();
@@ -66,7 +74,7 @@ private:
     std::array<std::unique_ptr<OutputDevice>,2> held;
     Split layout;
     PortMap map;
-    std::array<bool,2> reportedOverload{};
+    std::array<bool,2> reportedOverload{}, lost{};
     std::string pendingError;
 };
 } // namespace fb::midi

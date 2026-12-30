@@ -119,13 +119,12 @@ TEST_CASE("golden fixtures keep their recorded stream, stem and MIDI hashes") {
         CHECK(window == fixture.window);
         for (int stem = 0; stem < 4; ++stem)
             CHECK(stems[stem] == fixture.stems[stem]);
-        CHECK(midi == fixture.midi);
 #else
         CHECK(window.size() == 16);
         for (int stem = 0; stem < 4; ++stem)
             CHECK(stems[stem].size() == 16);
-        CHECK(midi == fileHash(midiPath));
 #endif
+        CHECK(midi == fixture.midi); // integer arithmetic only, the same on every platform
     }
 }
 

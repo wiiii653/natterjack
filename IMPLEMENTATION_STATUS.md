@@ -1,6 +1,8 @@
-# Natterjack 1.2.0
+# Natterjack 1.2.1-dev
 
 ## Implemented
+
+- 1.2.1 fixes, in development on `fix/1.2.1`. Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 
 - Version 1.2.0, the first stable release, was published on 2026-12-20 from commit `94fb266`. Nobody has reported a hands-on test of it yet.
 
@@ -193,7 +195,7 @@ Windows keeps GCC/Clang-only warning flags until MSVC `/W4` can be verified. The
 
 The macOS seal, universal2 build, `lipo` check and launch passed in the A4 GitHub CI run on the macOS 15 runner, but an interactive first launch after a browser download still needs hands-on testing on a Mac. The published 1.0.0-rc.1 macOS asset remains Apple Silicon only and is unchanged. The Developer ID signing and notarization helper has not been tested with a real certificate or Apple account; see [docs/RELEASE.md](docs/RELEASE.md). The refreshed screenshots were taken on Linux only; Windows and macOS views remain unverified.
 
-The gap includes drivers and both return paths. Clock jitter can cause rejected runs, especially at high tempo. The check cannot measure synth audio latency. Only the current run is displayed. Loss of either output closes both. Reconnect manually and check held notes on disconnected equipment. Each output now has its own worker; a stalled driver still holds its device until its call returns, so that device identifier cannot be reopened while the bounded stop has abandoned it.
+The gap includes drivers and both return paths. Clock jitter can cause rejected runs, especially at high tempo. The check cannot measure synth audio latency. Only the current run is displayed. Reconnect manually and check held notes on disconnected equipment. Each output now has its own worker; a stalled driver still holds its device until its call returns, so that device identifier cannot be reopened while the bounded stop has abandoned it.
 
 Windows builds now link the Visual C++ runtime statically. The published 1.0.0-rc.1 Windows build still needs the Microsoft Visual C++ Redistributable. Starting the new build on a PC without it has not been tried by hand.
 

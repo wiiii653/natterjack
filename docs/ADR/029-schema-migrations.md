@@ -44,7 +44,7 @@ Do not regenerate fixtures or edit `.expected` files merely because `appVersion`
 4. Add a real fixture from the release that writes schema 9 plus its `.expected` file, extend the golden fixture test table, and update the schema documentation, this ADR and `CHANGELOG.md`.
 5. Run a differential check against the previous decoder and measure load time for the largest schema 5, 7, 8 and 9 projects. Do not edit older fixtures or `.expected` files for the new version.
 
-Version 9 now exists: E1 added `migrateV8toV9`, keeps schema 8's published rules frozen by leaving unchanged validation to the schema 9 decoder, removes stray later `crunch` keys (tolerating wrong mixer-track container types for the decoder to reject), raises the supported range to 1–9 and puts the optional per-track `crunch` field in the single schema 9 decoder. Schema 9 stays open for changes until a 1.2 build is published; see [ADR 033](033-track-crunch.md).
+Version 9 now exists: E1 added `migrateV8toV9`, keeps schema 8's published rules frozen by leaving unchanged validation to the schema 9 decoder, removes stray later `crunch` keys (tolerating wrong mixer-track container types for the decoder to reject), raises the supported range to 1–9 and puts the optional per-track `crunch` field in the single schema 9 decoder. Schema 9 is frozen since 1.2.0 was published on 2026-12-20; see [ADR 033](033-track-crunch.md).
 
 ## Alternatives considered
 

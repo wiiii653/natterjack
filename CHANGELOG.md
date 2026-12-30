@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1-dev · Fixes (in development)
+
+- With two MIDI outputs, losing one device no longer disconnects the other. The app names the missing device and the other output keeps playing without a gap. A lost second device can be replaced or switched off in **Split MIDI** without closing the first. See [ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121).
+- The window always fits the screen. On displays too small for 880 × 600 plus a title bar, such as 1366 × 768 at 125%, the lower edge could be off the screen with no way to shrink the window. See [ADR 037](docs/ADR/037-responsive-layout.md).
+- The README explains the first launch on Windows and names the versions that can open each kind of project correctly.
+- CI starts the packaged Windows app, compares the MIDI export hashes on every platform, and checks that links point at headings that exist.
+
 ## 1.2.0 · Chip sound (first stable version)
 
 - The first stable version. There was no 1.0.0; 1.0.0-rc.1 and 1.1.0-beta.1 stay available under the earlier name.

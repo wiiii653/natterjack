@@ -52,6 +52,8 @@ public:
     void linkOffsets() { core.linkOffsets(); }
     juce::String secondId() const { return JuceDeviceFactory::text(core.secondId()); }
     bool available() { return core.available(); }
+    int takeLost() { return core.takeLost(); }
+    bool anyPresent() const { return core.anyPresent(); }
     bool setSplit(const juce::MidiDeviceInfo* port, Split next, unsigned selection, const Routing& routing) {
         const DeviceInfo second = port ? infoOf(*port) : DeviceInfo{};
         return core.setSplit(port ? &second : nullptr,next,selection,routing);

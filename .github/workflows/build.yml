@@ -75,6 +75,32 @@ jobs:
           done
           echo "Natterjack exited or never started" >&2
           exit 1
+      - name: Check that the packaged Windows app starts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $extract = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP "launch-$PID")
+          $archive = Get-Item build/downloads/Natterjack-*-Windows-x64.zip
+          Expand-Archive $archive $extract
+          $exe = Get-Item (Join-Path $extract '*/Natterjack.exe')
+          $app = Start-Process $exe -PassThru
+          $null = $app.Handle # keeps the exit code readable
+          foreach ($attempt in 1..60) {
+            Start-Sleep -Milliseconds 500
+            $app.Refresh()
+            if ($app.HasExited) { throw "Natterjack exited with code $($app.ExitCode)" }
+            if ($app.MainWindowHandle -ne 0) { break }
+          }
+          if ($app.MainWindowHandle -eq 0) { throw 'Natterjack never opened a window' }
+          $title = $app.MainWindowTitle
+          Start-Sleep -Seconds 3
+          $app.Refresh()
+          if ($app.HasExited) { throw "Natterjack exited with code $($app.ExitCode)" }
+          $null = $app.CloseMainWindow()
+          if (-not $app.WaitForExit(15000)) { $app.Kill(); throw 'Natterjack did not close' }
+          if ($app.ExitCode -ne 0) { throw "Natterjack closed with code $($app.ExitCode)" }
+          Write-Output "Natterjack opened '$title', stayed running and closed on Windows"
       - name: Upload desktop
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -92,6 +118,8 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Check the links between documents
+        run: python3 packaging/links.py
       - name: Download the desktop archives exactly as uploaded
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
