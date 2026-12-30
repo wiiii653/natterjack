@@ -154,6 +154,7 @@ void Engine::resetTracks() noexcept {
     timeline.position.store(-1);
     for (size_t i = 0; i < tracks.size(); ++i) {
         tracks[i].position.store(0);
+        tracks[i].moves.stop();
         playingSlot[i] = tracks[i].selected();
     }
     for (size_t i = 0; i < voices.size(); ++i) {
@@ -323,6 +324,7 @@ void Engine::advanceTracks(int stem) noexcept {
             if (slot == Scene::rest) {
                 s.next = Groove::never;
                 tracks[i].position.store(-1);
+                tracks[i].moves.stop();
                 move(i, {});
                 if (i < 2) {
                     active[i] = {};
@@ -383,6 +385,7 @@ unsigned Engine::dispatch(size_t i, Groove::Time now) noexcept {
     if (now >= s.nominal) {
         cursor[i] = s.pending;
         tracks[i].position.store(s.pending);
+        tracks[i].moves.advance(slot, s.pending);
         move(i, tracks[i].moves.at(slot, s.pending), edge == 1 && now == 0);
         s.nominal += s.span;
     }
@@ -849,8 +852,10 @@ void Engine::render(float* const* outputs, int channels, int frames, int stem, s
                 outputs[ch][i] = channels == 1 ? (value[0] + value[1]) * 0.5f : value[ch % 2];
     }
     if (!running && !offlineTail)
-        for (auto& track : tracks)
+        for (auto& track : tracks) {
             track.position.store(0);
+            track.moves.stop();
+        }
     reductionDb.store(running && stem < 0 ? rack.reduction() : 0.f);
     currentStep.store(clock.step());
     // Only the UI can change this between load and CAS, and only to zero.

@@ -103,7 +103,9 @@ public:
             if (slot(track, index).lanes[size_t(p)] != next.lanes[size_t(p)]) entry.push_back(edit(track, index, p));
         if (entry.empty()) return;
         remember(entry);
-        for (const auto& each : entry) store(track, index, each.param, next.lanes[size_t(each.param)]);
+        auto result = slot(track, index);
+        for (const auto& each : entry) result.set(each.param, next.lanes[size_t(each.param)]);
+        engine.tracks[size_t(track)].moves.setSlot(index, result);
     }
     // Repeats the first n steps in the next n, as pattern Double does.
     void repeat(int track, int index, int n) {
@@ -157,23 +159,32 @@ public:
         if (!live) finish();
         for (int t = 0; t < 4; ++t) {
             const auto& track = engine.tracks[size_t(t)];
-            const int position = track.position.load(), index = track.sounding.load();
+            const auto [index, position] = track.moves.cursor();
             const bool playable = live && position >= 0 && index >= 0 && index < Pattern::slots;
             for (int p = 0; p < motion::available(t); ++p) {
                 const int value = control(engine, t, p);
                 const bool changed = value != last[size_t(t)][size_t(p)];
                 last[size_t(t)][size_t(p)] = value;
                 auto& touch = touches[size_t(t)][size_t(p)];
+                // Mouse gestures stop on release. The quiet period is for
+                // keyboard and MIDI changes, which have no mouse-up event.
+                if (touch.active && touch.mouse && !held && !changed) close(touch);
                 if (touch.active && (!playable || touch.before.slot != index)) {
                     close(touch);
                     // A launched pattern takes over a control that is still moving.
-                    if (playable) open(touch, t, index, p, position);
+                    if (playable) {
+                        const bool mouse = touch.mouse;
+                        open(touch, t, index, p, position);
+                        touch.mouse = mouse;
+                    }
                 } else if (!touch.active && changed && playable) {
                     open(touch, t, index, p, position);
                 }
                 if (!touch.active) continue;
                 write(touch, position, value);
-                if (changed || held) touch.quiet = 0;
+                if (changed && held) touch.mouse = true;
+                if (touch.mouse && !held) close(touch);
+                else if (changed || (touch.mouse && held)) touch.quiet = 0;
                 else if (++touch.quiet >= releasePolls) close(touch);
             }
         }
@@ -193,7 +204,7 @@ private:
     };
     using Entry = std::vector<Edit>;
     struct Touch {
-        bool active = false;
+        bool active = false, mouse = false;
         int step = 0, quiet = 0;
         Edit before;
     };
@@ -215,15 +226,20 @@ private:
         const Entry entry = std::move(from.back());
         from.pop_back();
         Entry reverse;
+        // Each entry affects one slot. Publish it only after every lane is ready.
+        const auto& first = entry.front();
+        auto result = slot(first.track, first.slot);
         for (const auto& each : entry) {
             reverse.push_back(edit(each.track, each.slot, each.param));
-            store(each.track, each.slot, each.param, each.lane);
+            result.set(each.param, each.lane);
         }
+        engine.tracks[size_t(first.track)].moves.setSlot(first.slot, result);
         to.push_back(std::move(reverse));
         return {entry.front().track, entry.front().slot, entry.front().param};
     }
     void open(Touch& touch, int track, int index, int param, int position) {
         touch.active = true;
+        touch.mouse = false;
         touch.quiet = 0;
         touch.step = position;
         touch.before = edit(track, index, param);
@@ -234,7 +250,7 @@ private:
         const int length = std::max(1, engine.tracks[size_t(place.track)].lengths[size_t(place.slot)].load());
         // Steps that passed since the last call take the value as well. The step
         // of the last call keeps what it had when it ended.
-        if (position != touch.step)
+        if (position != touch.step && position < length && touch.step < length)
             for (int left = length, at = (touch.step + 1) % length; at != position && left > 0; --left) {
                 lane[size_t(at)] = motion::Value(value);
                 at = (at + 1) % length;

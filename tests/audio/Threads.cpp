@@ -3,6 +3,7 @@
 #include "midi/Ports.h"
 #include "midi/Split.h"
 #include "sequencer/BankEdit.h"
+#include "sequencer/MotionEditor.h"
 #include "sequencer/PatternEditor.h"
 #include "PatternProbe.h"
 #include <algorithm>
@@ -243,9 +244,11 @@ int wholePatternStress() {
 }
 
 // Every published version holds one number in every lane and step, so a reader
-// that ever mixes two versions, or steps back to an older one, is caught.
-int motionStress() {
-    motion::Bank bank;
+// that mixes versions during a paste, undo or redo is caught.
+int motionStress(bool history) {
+    auto engine = std::make_unique<Engine>();
+    MotionEditor editor(*engine);
+    auto& bank = engine->tracks[0].moves;
     std::atomic<bool> stop{false}, failed{false};
     std::atomic<unsigned> reads{0}, versions{0};
     std::thread reader([&] {
@@ -264,10 +267,10 @@ int motionStress() {
                 }
             }
             if (seen >= 0) {
-                if (seen < last) failed.store(true);
+                if (!history && seen < last) failed.store(true);
                 last = seen;
+                ++turns;
             }
-            ++turns;
         }
         reads.store(turns);
     });
@@ -279,7 +282,11 @@ int motionStress() {
         motion::Slot slot;
         slot.set(motion::cutoff, lane);
         slot.set(motion::decay, lane);
-        bank.setSlot(3, slot);
+        editor.replace(0, 3, slot);
+        if (history && value % 3 == 0) {
+            editor.undo();
+            editor.redo();
+        }
         versions.fetch_add(1);
         if (++value > 1200) break; // the largest value both controls allow
         if (value % 8 == 0) std::this_thread::sleep_for(std::chrono::microseconds(200));
@@ -664,6 +671,6 @@ int main() {
         if (fresh->closes.load() != 1 || good->closes.load() != 1) return 14;
     }
     if (wholePatternStress() != 0) return 15;
-    if (motionStress() != 0) return 16;
+    if (motionStress(false) != 0 || motionStress(true) != 0) return 16;
     return 0;
 }

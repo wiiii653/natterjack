@@ -193,14 +193,10 @@ void MixerPanel::poll() {
             litBars[size_t(i)] = mask;
         }
         // A MIDI controller or the Motion view may have moved the same control.
-        const auto follow = [](Slider& slider, int value) {
-            if (!slider.isMouseButtonDown() && roundToInt(slider.getValue()) != value)
-                slider.setValue(value, dontSendNotification);
-        };
-        follow(channelGain[size_t(i)], t.gain.load());
-        follow(pan[size_t(i)], t.pan.load());
-        follow(sendDelay[size_t(i)], t.delaySend.load());
-        follow(sendReverb[size_t(i)], t.reverbSend.load());
+        ui::follow(channelGain[size_t(i)], t.gain.load());
+        ui::follow(pan[size_t(i)], t.pan.load());
+        ui::follow(sendDelay[size_t(i)], t.delaySend.load());
+        ui::follow(sendReverb[size_t(i)], t.reverbSend.load());
         const unsigned moved = t.moves.slot(t.selected()).used;
         ui::markMotion(channelGain[size_t(i)], (moved >> motion::gain & 1u) != 0);
         ui::markMotion(pan[size_t(i)], (moved >> motion::pan & 1u) != 0);

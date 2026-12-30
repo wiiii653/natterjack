@@ -328,8 +328,7 @@ void MotionView::poll() {
     for (int p = 0; p < motion::available(track); ++p) {
         auto& knob = knobs[size_t(p)];
         const int value = MotionEditor::control(engine, track, p);
-        if (!knob.isMouseButtonDown() && roundToInt(knob.getValue()) != value)
-            knob.setValue(value, dontSendNotification);
+        ui::follow(knob, value);
         auto& name = names[size_t(p)];
         ui::markMotion(name, (moves.used >> p & 1u) != 0);
         const auto text = motionShortText(p, value);
@@ -341,7 +340,8 @@ void MotionView::poll() {
     lane.setKnob(MotionEditor::control(engine, track, param));
     lane.show(track, slot, param, source.steps());
     lane.refresh();
-    lane.setPlayhead(engine.playing() && source.sounding.load() == slot ? source.position.load() : -1);
+    const auto playing = source.moves.cursor();
+    lane.setPlayhead(engine.playing() && playing.slot == slot ? playing.step : -1);
     record.setToggleState(editor.recording(), dontSendNotification);
     undo.setEnabled(editor.canUndo());
     redo.setEnabled(editor.canRedo());

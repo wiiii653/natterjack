@@ -4,7 +4,7 @@
 
 - F1 adds **Motion**, control movement stored with each pattern, in development on `improve/f1-motion`. `src/sequencer/Motion.h` defines the 14 controls, the per-pattern values and their publication; `TripleBuffer.h` hands whole versions to the audio thread; `MotionEditor.h` records by watching the controls, draws, copies and owns 128 undo steps. `Engine` applies a step's values on its first frame. The Motion view (**O**, recording with **Shift + O**) has a slider for each control and a graph of up to 64 steps for mouse and keyboard. Amber dots mark controls that motion overrides. Projects with motion use schema 10, which stays open until 1.3 is published. See [ADR 040](docs/ADR/040-motion.md).
 
-- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
+- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). On X11 the window checks for modifier releases missed during a focus change ([ADR 038](docs/ADR/038-accessibility.md#lost-modifier-releases-on-x11)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 
 - Version 1.2.0, the first stable release, was published on 2026-12-20 from commit `94fb266`. Nobody has reported a hands-on test of it yet.
 
@@ -49,6 +49,10 @@
 - Updated the build, notices, documentation, screenshots and [Linux tests](tests/integration/midi-loopback.sh). The demo pack includes Glass Harbor, Velvet Circuit, kits, samples, WAV and MIDI exports and the eight [Stage setups](examples/Stage.fbroutes).
 
 ## Tested
+
+- F1 on Ubuntu 26.04.1 x86-64, GCC Release with warnings as errors. `cmake --build build -j4` and `ctest --test-dir build --output-on-failure -j2` passed 4/4 (319 engine and 60 UI cases). Two concurrent publication tests each wrote 1,161 versions, including multi-lane paste and history edits. The Motion section of the Linux smoke script ran under Xvfb with a private PulseAudio null sink. It recorded Cutoff, drew and undid Gain edits, saved, reopened and exported a non-silent stereo WAV of 384,000 frames. The screenshot script captured 20 views. The guide keeps the previous timing example because the virtual clock run reported irregular pulses under load.
+
+- 1.2.1-dev on Ubuntu 26.04.1 x86-64, GCC Release with warnings as errors. `cmake --build build -j4` and `ctest --test-dir build --output-on-failure -j2` passed all four programs (301 engine and 52 UI cases). The Xvfb keyboard pass with a temporary PulseAudio null sink failed on the previous build after releasing Alt, Ctrl and Shift outside the window. It passed on the fix, including save, reopen and WAV export. A separate playback probe closed Help with one Escape on all 24 attempts.
 
 - 1.2.0 was published with the archives of [run 50591221269](https://github.com/wiiii653/natterjack/actions/runs/50591221269), which passed all eight jobs. The license gate, the checksums and all seven SSH signatures passed on the local files and again on the public downloads, and the [public release check](https://github.com/wiiii653/natterjack/actions/runs/50592844892) passed. The packaged Linux app passed the keyboard-only smoke test. The status entry inside these archives still says the version is unpublished.
 
@@ -167,6 +171,10 @@ The [M20 release](https://github.com/wiiii653/natterjack/releases/tag/0.20.0) re
 
 ## Partial
 
+- Motion records at the UI poll rate. It fills skipped steps within a loop but cannot recover a full revolution missed by the UI. Notes and motion have separate undo histories and may reach playback one block apart. Native accessibility and hardware listening remain unverified.
+
+- The shortcut fix was exercised under Xvfb with evilwm. Desktop keyboard remapping and physical device checks remain open.
+
 - D3 headless tests exercise component handlers and the real JUCE key route. Native dialogs and complete audio and MIDI setup workflows still need keyboard checks on Windows and macOS. Nobody has yet used FreeBirth with a screen reader.
 
 - D1 was built and inspected on Linux x86-64 with GCC 15.2 and Clang 21 only; Windows, macOS/AppleClang/MSVC builds, platform UI smoke and real accessibility tools were not run here. Stopped-view screenshots still differ in 1,659 antialias/clip edge pixels as listed above, so strict pixel identity is not claimed; existing overlay views (`RollView`, `Sampler`, `SoundView`, `ChipView`, `PlayView`, `LiveView`, `TimelineView`, `Performance` and routing helpers) still receive `Panel&` and include `Panel.h`, while the new split panels do not. `packaging/screenshots.sh` playing captures include dynamic meter/step/timing differences and were not compared pixel for pixel beyond click-position completion.
@@ -205,11 +213,15 @@ Physical listening, sustained hardware runs, two-cable hardware loopback, physic
 
 ## Blocked
 
+- No new Phase F blocker on Linux.
+
 - JUCE 8.0.6 has no Linux screen reader bridge. The Linux app says nothing to a screen reader.
 
 No new E2 blocker. Schema 8 is intentionally unsupported by versions before 1.1; they report their existing unsupported-version message. Native publisher signing, Apple notarization and public name clearance remain open. Nobody has searched for Natterjack as a trademark yet; that is the owner's to arrange before a stable release. Downloads use [detached SSH signatures](packaging/README.md).
 
 ## Not started
+
+- The 1.3 release and schema 10 freeze.
 
 - The [hands-on test](docs/HANDS_ON_TEST.md) of 1.2.0 and a trademark search for Natterjack.
 

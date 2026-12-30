@@ -2,12 +2,13 @@
 
 ## 1.3.0-dev · Motion (in development)
 
-- **Record knob movement into a pattern.** Press **Shift + O** while a pattern plays and turn a control: each step remembers it. The new **Motion** view (**O**) shows the movement, lets you draw it with the mouse or the keyboard, and has its own undo. It covers gain, pan, sends and Crunch on every track and Cutoff, Resonance, Env mod, Decay and Accent on the synths. A mapped MIDI controller records too. Motion belongs to its pattern, follows launches and songs, and is part of WAV exports and stems. Projects with motion save schema 10 and do not open in 1.2; all others save and sound exactly as before. See [ADR 040](docs/ADR/040-motion.md).
+- **Record knob movement into a pattern.** Press **Shift + O** while a pattern plays and turn a control: each step remembers it. The new **Motion** view (**O**) shows the movement, lets you draw it with the mouse or the keyboard, and has its own undo. It covers gain, pan, sends and Crunch on every track and Cutoff, Resonance, Env mod, Decay and Accent on the synths. A mapped MIDI controller records too. Motion belongs to its pattern, follows launches and songs, and is part of WAV exports and stems. Projects with motion save schema 10 and do not open in 1.2; all others save and sound exactly as in 1.2.1. See [ADR 040](docs/ADR/040-motion.md).
 
 ## 1.2.1-dev · Fixes (in development)
 
 - **Crunch now sounds as designed.** 1.2.0 never told Crunch the sample rate it runs at. With **Filter** on, which is the default, Crunch was silent, so **Mix** only turned the track down, to nothing at 100%, and Level steps, Rate, Push, Low and High did nothing. With Filter off, Low still did nothing. Mix and most other controls were only picked up when playback started. A song that uses Crunch will sound different, and usually louder, than in 1.2.0. Songs with Crunch Mix at 0% are unchanged. See [ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121).
 - With two MIDI outputs, losing one device no longer disconnects the other. The app names the missing device and the other output keeps playing without a gap. A lost second device can be replaced or switched off in **Split MIDI** without closing the first. See [ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121).
+- On Linux, shortcuts work again after switching windows and releasing Alt, Ctrl or Shift elsewhere. This also fixes Escape sometimes failing to close Help.
 - The window always fits the screen. On displays too small for 880 × 600 plus a title bar, such as 1366 × 768 at 125%, the lower edge could be off the screen with no way to shrink the window. See [ADR 037](docs/ADR/037-responsive-layout.md).
 - The README explains the first launch on Windows and names the versions that can open each kind of project correctly.
 - CI starts the packaged Windows app, compares the MIDI export hashes on every platform, and checks that links point at headings that exist.

@@ -112,7 +112,7 @@ TEST_CASE("A control's name and value never touch in its button") {
         for (int value = range.low; value <= range.high; ++value)
             widest = std::max(widest, width(motionShortText(param, value)));
         CAPTURE(range.name);
-        CHECK(11 + width(range.name) + 2 <= float(button->getWidth()) - 3 - widest);
+        CHECK(11 + width(range.name) + 2 <= float(button->getWidth()) - 4 - widest);
     }
 }
 

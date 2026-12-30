@@ -139,7 +139,7 @@ Status: E1 is merged into `develop/1.2` in [PR #25](https://github.com/wiiii653/
 
 ### Phase F: Motion (1.3)
 
-On 2026-12-30 the owner asked to push the project as far as it goes. This phase starts with the instrument itself: movement that is played, not programmed. Each slice is its own pull request on top of the 1.2.1 fixes. The new fields need schema 10, which stays open until 1.3 is published.
+Phase F adds per-pattern recording and editing of control movements. Each slice is its own pull request on top of the 1.2.1 fixes. The new fields need schema 10, which stays open until 1.3 is published.
 
 | ID | Change | Acceptance |
 | --- | --- | --- |

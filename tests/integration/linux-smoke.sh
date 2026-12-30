@@ -174,6 +174,8 @@ PY
 keyboard_pass() {
     mkdir -p "$tmp/Documents"
     launch
+    local root
+    root=$(LC_ALL=C xwininfo -root | awk '/Window id:/ { print $4; exit }')
     keyboard_file() {
         local dialog
         dialog=$(wait_for_window "$1")
@@ -193,7 +195,14 @@ keyboard_pass() {
     }
     xdotool key ctrl+n
     sleep .3
-    xdotool key Tab 2 bracketright g a s F6
+    # As with Alt+Tab, let the modifiers go while another window has the focus. The shortcuts
+    # below set steps that are checked in the saved project.
+    xdotool keydown alt keydown ctrl keydown shift
+    sleep .2
+    xdotool windowfocus "$root"
+    xdotool keyup shift keyup ctrl keyup alt
+    sleep .1
+    xdotool windowfocus "$win" key Tab 2 bracketright g a s F6
     # From Tempo, past the transport and the voice buttons to Cutoff.
     xdotool key --repeat 11 Tab
     xdotool key Up Up Return
@@ -991,6 +1000,8 @@ launch
 # Record a moving Cutoff, draw Gain, undo one drawing and keep it all in the file.
 xdotool windowfocus "$win" key ctrl+n
 sleep .5
+xdotool key g # Enable the first note so the export has audio.
+sleep .2
 xdotool key o
 sleep .3
 xdotool key shift+o space
@@ -1029,6 +1040,16 @@ print('Recorded cutoff motion and drawn gain saved as schema 10', cutoff, gain[:
 PY
 xdotool windowfocus "$win" key ctrl+o
 choose_file 'Open project' "$tmp/Motion.fbproj"
+xdotool windowfocus "$win" key ctrl+e
+choose_file 'Export WAV' "$tmp/Motion.wav"
+for i in {1..100}; do [[ -s "$tmp/Motion.wav" ]] && break; sleep .1; done
+python3 - "$tmp/Motion.wav" <<'PYTHON'
+import sys, wave
+with wave.open(sys.argv[1]) as wav:
+    assert wav.getnchannels() == 2 and wav.getnframes() > 0
+    assert any(wav.readframes(wav.getnframes()))
+    print('Reopened motion and exported stereo WAV', wav.getnframes())
+PYTHON
 "$tmp/close-window" "$win"
 wait_app
 pid=

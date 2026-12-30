@@ -14,7 +14,7 @@ Each lock is off at −1 or uses a normalized percentage x from 0 to 100. On syn
 
 ## Motion
 
-Each pattern can hold 64 optional values for each of a track's controls: gain, pan, both sends and five Crunch controls on every track, plus Cutoff, Resonance, Env mod, Decay and Accent on the synths. The callback latches a step's values on the frame of its edge, before its notes fire. A value replaces the knob until the next edge; a step without one uses the knob. An active step lock overrides motion for its own note group.
+Each pattern can hold 64 optional values for each of a track's controls: gain, pan, both sends and five Crunch controls on every track, plus Cutoff, Resonance, Env mod, Decay and Accent on the synths. The callback latches a step's values at the nominal step edge, before notes due on that frame. A note shifted earlier starts with the previous step’s values. A value replaces the knob until the next edge; a step without one uses the knob. An active step lock overrides motion for its own note group.
 
 Swing, resolution and pattern length move the edges, so motion moves with them. Timing shifts move only notes. A probability miss silences the notes of a step and keeps its motion. The usual 5 ms smoothing applies, except that the first edge after a restart starts on its values. A rest scene releases the track to its knobs. A tail holds the last values. MIDI output and MIDI files carry no motion. See [ADR 040](ADR/040-motion.md).
 

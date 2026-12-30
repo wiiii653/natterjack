@@ -56,7 +56,7 @@ The GitHub-generated source archives do not include executables.
 - Velocity belongs to a hit. Pitch, decay and level apply to the selected drum from its next hit. The Drum 09 hats, ride and crash also support trim and reverse of their built-in, originally synthesized samples.
 - Set **Length** independently for each track. Try 13 steps on Acid B against a 16-step kit. Shortening a pattern preserves the dimmed steps.
 
-## Record a filter sweep
+## Record a filter sweep in the 1.3 development build
 
 ![Motion view with a recorded Cutoff sweep](docs/images/motion.png)
 

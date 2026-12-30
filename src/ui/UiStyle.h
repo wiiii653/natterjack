@@ -51,6 +51,13 @@ public:
     }
 };
 
+// Shows a value that something else changed, such as a MIDI controller. A slider
+// the user holds keeps its own.
+inline void follow(juce::Slider& slider, int value) {
+    if (!slider.isMouseButtonDown() && juce::roundToInt(slider.getValue()) != value)
+        slider.setValue(value, juce::dontSendNotification);
+}
+
 // An amber dot marks a control that recorded motion overrides in this pattern.
 inline void markMotion(juce::Component& control, bool on) {
     if (bool(control.getProperties()["motionDot"]) == on) return;
@@ -369,7 +376,7 @@ inline void Style::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool h
     if (b.getName() == "Motion control") {
         const auto textColour = legible(b.getToggleState() ? ink : bright);
         label(g, text, 11, 0, b.getWidth() - 11, b.getHeight(), 12.f, textColour);
-        label(g, b.getProperties()["valueText"].toString(), 11, 0, b.getWidth() - 14, b.getHeight(), 12.f,
+        label(g, b.getProperties()["valueText"].toString(), 11, 0, b.getWidth() - 15, b.getHeight(), 12.f,
               textColour, juce::Justification::centredRight);
         g.setColour(b.getToggleState() ? textColour : amber);
         if (bool(b.getProperties()["motionDot"])) g.fillEllipse(3.5f, b.getHeight() * 0.5f - 3.f, 6.f, 6.f);

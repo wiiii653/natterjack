@@ -92,7 +92,18 @@ public:
         publish(index);
     }
 
+    // A pattern launch must never pair a new slot with the previous step.
+    struct Cursor { int slot = -1, step = -1; };
+    Cursor cursor() const noexcept {
+        const int address = playing.load(std::memory_order_relaxed);
+        return address < 0 ? Cursor{} : Cursor{address / Pattern::capacity, address % Pattern::capacity};
+    }
+
     // Audio thread.
+    void advance(int index, int step) noexcept {
+        playing.store(index * Pattern::capacity + step, std::memory_order_relaxed);
+    }
+    void stop() noexcept { playing.store(-1, std::memory_order_relaxed); }
     void latch() noexcept { for (auto& each : *shared) each.latch(); }
     Values at(int index, int step) const noexcept {
         Values result;
@@ -108,6 +119,8 @@ public:
         return result;
     }
 private:
+    static_assert(std::atomic<int>::is_always_lock_free);
+    std::atomic<int> playing{-1};
     static constexpr bool valid(int index) noexcept { return index >= 0 && index < Pattern::slots; }
     void publish(int index) noexcept { (*shared)[size_t(index)].publish(edits[size_t(index)]); }
     std::array<Slot, Pattern::slots> edits{};

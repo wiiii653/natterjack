@@ -443,6 +443,31 @@ TEST_CASE("Moving a control while recording writes the steps that play") {
     CHECK(app.editor.slot(0, 0) == taken);
 }
 
+TEST_CASE("Releasing a mouse gesture leaves the following steps untouched") {
+    Session30 app;
+    auto& track = app.engine->tracks[0];
+    app.editor.set(0, 0, motion::gain, 1, -24);
+    app.editor.arm(true);
+    app.engine->play();
+    app.poll();
+    app.held = true;
+    track.gain.store(-6);
+    app.poll();
+    REQUIRE(app.editor.touching());
+    app.held = false;
+    app.poll();
+    CHECK_FALSE(app.editor.touching());
+    app.poll(10);
+    CHECK(app.editor.get(0, 0, motion::gain, 0) == -6);
+    CHECK(app.editor.get(0, 0, motion::gain, 1) == -24);
+    CHECK(app.editor.get(0, 0, motion::gain, 2) == motion::off);
+    track.gain.store(-8); // MIDI or keyboard, no mouse button
+    app.poll(2);
+    CHECK(app.editor.touching());
+    app.poll(10);
+    CHECK_FALSE(app.editor.touching());
+}
+
 TEST_CASE("Recording leaves no gaps when the window is slow, and wraps with the pattern") {
     for (int late : {1, 4, 9}) {
         CAPTURE(late);
@@ -497,6 +522,29 @@ TEST_CASE("Recording waits in Song mode and during count-in, and stops cleanly")
     app.poll(3);
     app.editor.undo();
     CHECK(app.editor.slot(1, 0).used == 0);
+}
+
+TEST_CASE("Motion records only dispatched steps, including the first after a launch") {
+    Session30 app;
+    auto& track = app.engine->tracks[0];
+    app.editor.arm(true);
+    app.engine->play();
+    track.pan.store(17);
+    app.editor.poll(false); // Play requested, no audio yet
+    CHECK(app.editor.slot(0, 0).used == 0);
+    app.playTo(0, 5);
+    app.engine->selectSlot(0, 15);
+    app.playTo(0, 0);
+    REQUIRE(track.moves.cursor().slot == 15);
+    CHECK(track.moves.cursor().step == 0);
+    track.pan.store(33);
+    app.editor.poll(false);
+    CHECK(app.editor.get(0, 15, motion::pan, 0) == 33);
+    CHECK(app.editor.get(0, 15, motion::pan, 5) == motion::off);
+    CHECK(app.editor.slot(0, 0).used == 0);
+    app.engine->stop();
+    app.poll();
+    CHECK(track.moves.cursor().slot == -1);
 }
 
 TEST_CASE("A launch while a control moves continues in the new pattern") {

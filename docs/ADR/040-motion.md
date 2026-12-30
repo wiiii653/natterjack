@@ -12,7 +12,7 @@ Values are the same whole numbers the knobs use. That gives one rule to test: mo
 
 ## Playing it
 
-The engine looks up the values on the frame a step begins, before its note fires. The existing 5 ms smoothing of each control turns the step into a short glide, so nothing new has to be smoothed. The first step after a start begins on its own values. Otherwise every start would glide from the knobs.
+The engine looks up values on the nominal step edge. An early note can start before that edge. The existing 5 ms smoothing of each control turns the step into a short glide, so nothing new has to be smoothed. The first step after a start begins on its own values. Otherwise every start would glide from the knobs.
 
 Motion follows the pattern that sounds, not the one on screen, so launches, songs and rests need no special cases. A rest returns the track to its knobs. An export tail keeps the values of the last step.
 
@@ -22,11 +22,13 @@ Stems contain motion of gain, pan, Crunch and the synth. Sends stay out of stems
 
 The window edits a private copy of a pattern's motion and publishes the whole pattern through `TripleBuffer` ([source](../../src/sequencer/TripleBuffer.h)), the protocol that [ADR 032](032-whole-pattern-publication.md) uses for notes. The audio thread takes the newest version at the start of each block. It never waits and can never read half an edit. The buffers live on the heap, about 115 KB a track.
 
+Paste, Double, Clear all, Undo and Redo assemble all changed lanes before publishing one slot. In the other direction, the audio thread publishes the slot and step together as one lock-free integer at the nominal step edge. The recorder reads this integer once per poll. The value −1 means there is no dispatched step yet, the track is at rest or playback has stopped. A newer step replaces the earlier one. Separate reads could write the previous step into a newly launched pattern.
+
 Notes and motion are published separately. Pasting a pattern can therefore change its notes one audio block before its motion. A block is a few milliseconds, and joining the two would have meant changing the note protocol.
 
 ## Recording
 
-`MotionEditor` watches the controls themselves, 30 times a second. It does not care what moved them, so the mouse, the keyboard and a mapped MIDI controller all record. From the first change until the control rests for a third of a second, or the mouse button is let go, every step that plays takes the control's value. One such touch is one undo step. Steps that pass between two looks are filled in.
+`MotionEditor` watches the controls themselves, 30 times a second. It does not care what moved them, so the mouse, the keyboard and a mapped MIDI controller all record. After the first change, each step takes the control’s value. A mouse gesture ends on release. Keyboard and MIDI gestures end after ten quiet polls, about a third of a second. One such touch is one undo step. Steps that pass between two looks are filled in.
 
 A preset, an undone mixer change or an opened project moves controls without anybody playing them. Those jumps are not recorded. Recording waits in Song mode, because songs play patterns that are not on screen, and during a count-in.
 

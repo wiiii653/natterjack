@@ -144,6 +144,8 @@ Run `ui_tests` without `DISPLAY` or `WAYLAND_DISPLAY`. The accessibility cases u
 
 CTest also runs `engine_profile`, which writes `profile.csv` in the build tree. Run the executable without arguments to print the table. It measures 18 rows: nine rate/block combinations with sends silent and Crunch at defaults, and the same nine with all four tracks sending 100% Delay and Reverb and Crunch active on all four tracks while the master effects stay active. The [release guide](RELEASE.md) defines the workload, timing and instrumentation limits. The probe validates its allocation and lock counters with deliberate calls before measuring audio. Any detected heap or mutex calls, missing signal or invalid samples fail the test. Review timing data separately.
 
+The keyboard pass holds Alt, Ctrl and Shift, gives focus to the X root window, releases the keys there and immediately uses Tab and plain shortcuts on return. It checks the resulting project after save and reopen.
+
 The Linux script also shrinks the window, edits tempo by keyboard, selects the snare row, accents its second hit, restores the original window size, reopens Help twice, reads the clipboard on the test display and checks the saved project. A later pass shrinks to 880 × 600, opens and closes the side panel with the mouse and with `I`, changes Acid A gain through the open side panel, saves and checks the new gain, visits tracks and views, plays and stops, and returns to 1260 × 726 with Ctrl+0. The screenshot script captures compact and compact-side at 880 × 600 alongside the standard and MIDI images. A final pass changes to pattern page 2, edits A2, clicks its song clip in page 2 view, opens Live on page 2, clicks the Drum 09 C2 pad, saves and verifies schema 8 with 16 banks, selected 4 for Acid A, selected 6 for Drum 09 and the A2 clip. Use a private display and an isolated user configuration. Run instances sequentially so the test process owns the recovery lock.
 
 ## Live performance
@@ -154,11 +156,11 @@ The Live suite covers replacement and cancellation at four launch boundaries, al
 
 - [tests/audio/Motion.cpp](../tests/audio/Motion.cpp) proves the main rule: for each of the 14 controls on each track that has it, motion with one value on every step renders byte for byte like the knob at that value. The same holds for all controls together in the mix, every stem and the tail. A project without motion renders as if motion had never been set.
 - The same file checks the exact frame a value starts and ends on, equal output for fixed and uneven blocks at 44.1, 48 and 96 kHz and after a restart, the order step lock, motion, knob, patterns changed by launch, song and rest, and an edit to the step that is playing.
-- Recording is tested as the app does it, with a look at the controls every 1/30 s: one touch is one undo step, a slow window leaves no gaps, a launch continues in the new pattern, and presets, Song mode, count-in and a stopped transport record nothing.
+- Recording is tested as the app does it, with a look at the controls every 1/30 s: one touch is one undo step, a slow window leaves no gaps, Play cannot write before the first dispatched step, a launch continues at the first step of the new pattern, and presets, Song mode, count-in and a stopped transport record nothing.
 - [tests/unit/Project.cpp](../tests/unit/Project.cpp) checks both limits of every motion control on every track, the array size, empty and unknown entries, and that schemas 1–9 ignore the key. `schema10.fbproj` joins the golden and fuzz fixtures, and its render, stem and MIDI hashes are recorded.
 - [tests/ui/Motion.cpp](../tests/ui/Motion.cpp) draws with the mouse, edits with the keyboard, reads the spoken value of a step, follows track, pattern and length, and copies, doubles, saves and reopens motion. The text, layout, keyboard and accessibility tests include the Motion view.
-- `engine_threads` publishes numbered versions while a reader checks that no version is mixed or goes backwards. In `engine_profile` the nine loaded rows move every control on every step.
-- The Linux smoke test records a moving Cutoff with the mouse during playback, draws Gain, undoes one drawing, saves and checks the values in the file.
+- `engine_threads` checks that pasted versions never go backwards and that no block mixes lanes during a paste, undo or redo. In `engine_profile` the nine loaded rows move every control on every step.
+- The Linux smoke test records a moving Cutoff with the mouse during playback, draws Gain, undoes one drawing, checks the saved values, reopens the project and exports a non-silent stereo WAV.
 
 ## Track Crunch
 

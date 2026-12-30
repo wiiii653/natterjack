@@ -118,7 +118,7 @@ Select a note or drum step. The four controls below the editor belong to that st
 Motion remembers how you turn a knob while the pattern plays and repeats it every time round.
 
 1. Start the pattern. Press **Shift + O**, or press **O** and click **Record**. The **Motion** button turns amber and reads **Rec**.
-2. Turn **Cutoff**, or any other control below. Each step that plays takes the value of the knob. Let go and the rest of the pattern stays as it was. Go round again to replace what you do not like.
+2. Turn **Cutoff**, or any other control below. Each step that plays takes the value of the knob. Release the mouse to stop writing. For keyboard or MIDI changes, recording continues for about a third of a second after the last change. Go round again to replace what you do not like.
 3. Press **Shift + O** again to stop. Steps with a recorded value ignore the knob now. An amber dot beside a control marks this.
 
 Gain, Pan, both sends and the Crunch controls can move on every track. The synths add Cutoff, Resonance, Env mod, Decay and Accent. A MIDI controller assigned in Song records in the same way.

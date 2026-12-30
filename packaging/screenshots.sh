@@ -4,6 +4,7 @@
 # The project must be the converted Glass Harbor demo with Natterjack Samples beside it.
 # Runs under a private Xvfb display, a private HOME and XDG directories, and a
 # temporary PulseAudio-compatible null sink. Never touches the real audio device.
+# On a busy machine set FB_SCREENSHOTS_PACE, for example 3, to stretch every pause.
 # Exit status: 0 when all 20 images were captured; 3 when the 15 non-MIDI images
 # were captured and the five MIDI images were skipped because ALSA sequencer
 # virtual receivers are unavailable; 1 on error.
@@ -33,6 +34,21 @@ if [[ ${FB_SCREENSHOTS_INSIDE:-0} != 1 ]]; then
         bash "$script" "$app" "$project" "$out"
 fi
 
+pace=${FB_SCREENSHOTS_PACE:-1}
+[[ $pace =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo "FB_SCREENSHOTS_PACE must be a number." >&2; exit 1; }
+sleep() { command sleep "$(LC_ALL=C awk -v a="$1" -v b="$pace" 'BEGIN { print a * b }')"; }
+
+# A key sent in the same call as the focus change can arrive before the app knows
+# that it has the focus, and is lost. Give it a moment.
+xdotool() {
+    if [[ $1 == windowfocus && $# -gt 2 ]]; then
+        command xdotool windowfocus "$2"
+        sleep .1
+        shift 2
+    fi
+    command xdotool "$@"
+}
+
 work=$(mktemp -d /tmp/natterjack-screenshots.XXXXXX)
 mkdir -p "$work/shots"
 sink=natterjack_shots_$$
@@ -47,7 +63,10 @@ wm=
 r1=
 r2=
 cleanup() {
+    local status=$?
     set +e
+    # Show what was on screen when a step failed.
+    if [[ $status -ne 0 && $status -ne 3 ]]; then import -window root "$out/failure.png" 2>/dev/null; fi
     for process in "${pid:-}" "${wm:-}" "${r1:-}" "${r2:-}"; do
         if [[ -n "$process" ]]; then kill "$process" 2>/dev/null; fi
     done
@@ -349,15 +368,23 @@ start_app motion
 xdotool windowfocus "$win" key ctrl+o
 choose_file 'Open project' "$project"
 sleep .8
-xdotool key 1 o shift+o
+# The demo opens in Song mode. Movement is recorded in Pattern mode.
+xdotool key t
+sleep .5
+click 175 190
+sleep .3
+xdotool windowfocus "$win" key 1 o shift+o
 sleep .3
 xdotool mousemove --window "$win" 306 308
 xdotool key space
 sleep .15
 xdotool mousedown 1
-for x in 312 320 330 342 354 366 376 384 390 392 390 384 376 366 354 342 330 320 312 318 330 344 358 370 380 386 384; do
-    xdotool mousemove --window "$win" "$x" 308
-    sleep .11
+# One sweep up and down for each pass of the pattern: a sixteenth is 120 ms at
+# 125 BPM, whatever the pace of the other pauses.
+for i in {0..39}; do
+    phase=$((i % 16))
+    xdotool mousemove --window "$win" $((304 + 12 * (phase < 8 ? phase : 16 - phase))) 308
+    command sleep .11
 done
 capture_win motion
 xdotool mouseup 1
@@ -393,12 +420,25 @@ if [[ $midi_available == 1 ]]; then
     sleep .8
     xdotool windowfocus "$win" key t
     sleep .8
-    # Select the first virtual receiver as MIDI output 1.
-    click 194 603
-    sleep .5
-    click 191 695
-    sleep .8
-    if ! grep -qx "connected $pid" "$work/primary.log"; then
+    # Select the first virtual receiver as MIDI output 1. A busy machine can
+    # swallow the first try, so wait for the connection and click again.
+    connected() {
+        local log=$1 attempt
+        for attempt in {1..30}; do
+            if grep -qx "connected $pid" "$log"; then return 0; fi
+            command sleep .1
+        done
+        return 1
+    }
+    for attempt in 1 2 3 4; do
+        click 194 603
+        sleep .5
+        click 191 695
+        if connected "$work/primary.log"; then break; fi
+        xdotool windowfocus "$win"
+        sleep .5
+    done
+    if ! connected "$work/primary.log"; then
         echo "Could not route MIDI output 1 to the first virtual receiver." >&2
         exit 1
     fi
@@ -428,7 +468,7 @@ if [[ $midi_available == 1 ]]; then
     set_offset 363 1 0
     split_click 100 464
     sleep .6
-    if ! grep -qx "connected $pid" "$work/secondary.log"; then
+    if ! connected "$work/secondary.log"; then
         echo "Could not route MIDI output 2 to the second virtual receiver." >&2
         exit 1
     fi
