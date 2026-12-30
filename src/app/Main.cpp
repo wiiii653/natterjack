@@ -1,4 +1,5 @@
 #include "ui/Panel.h"
+#include "ui/HeldModifiers.h"
 #include "project/Settings.h"
 
 namespace fb {
@@ -97,6 +98,18 @@ public:
         height = jmin(height, maxHeight);
         setBounds(area.withSizeKeepingCentre(width, height));
     }
+#if JUCE_LINUX || JUCE_BSD
+    void modifierKeysChanged(const ModifierKeys& modifiers) override {
+        heldModifiers.update();
+        DocumentWindow::modifierKeysChanged(modifiers);
+    }
+    bool keyStateChanged(bool down) override {
+        // JUCE calls this before constructing the KeyPress, even for the first
+        // shortcut immediately after focus returns.
+        if (down) heldModifiers.update();
+        return DocumentWindow::keyStateChanged(down);
+    }
+#endif
     bool keyPressed(const KeyPress& key) override {
         if (key.getModifiers().isCommandDown()) {
             if (key.isKeyCode('=') || key.isKeyCode('+')) { zoom(1); return true; }
@@ -111,6 +124,9 @@ public:
     void closeButtonPressed() override { JUCEApplication::getInstance()->systemRequestedQuit(); }
     void requestClose() { frame->panel.requestClose(); }
 private:
+#if JUCE_LINUX || JUCE_BSD
+    ui::HeldModifiers heldModifiers;
+#endif
     Frame* frame; // owned by DocumentWindow
 };
 

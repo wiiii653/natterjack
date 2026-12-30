@@ -2,7 +2,7 @@
 
 ## Implemented
 
-- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
+- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). On X11 the window checks for modifier releases missed during a focus change ([ADR 038](docs/ADR/038-accessibility.md#lost-modifier-releases-on-x11)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 
 - Version 1.2.0, the first stable release, was published on 2026-12-20 from commit `94fb266`. Nobody has reported a hands-on test of it yet.
 
@@ -47,6 +47,8 @@
 - Updated the build, notices, documentation, screenshots and [Linux tests](tests/integration/midi-loopback.sh). The demo pack includes Glass Harbor, Velvet Circuit, kits, samples, WAV and MIDI exports and the eight [Stage setups](examples/Stage.fbroutes).
 
 ## Tested
+
+- 1.2.1-dev on Ubuntu 26.04.1 x86-64, GCC Release with warnings as errors. `cmake --build build -j4` and `ctest --test-dir build --output-on-failure -j2` passed all four programs (301 engine and 52 UI cases). The Xvfb keyboard pass with a temporary PulseAudio null sink failed on the previous build after releasing Alt, Ctrl and Shift outside the window. It passed on the fix, including save, reopen and WAV export. A separate playback probe closed Help with one Escape on all 24 attempts.
 
 - 1.2.0 was published with the archives of [run 50591221269](https://github.com/wiiii653/natterjack/actions/runs/50591221269), which passed all eight jobs. The license gate, the checksums and all seven SSH signatures passed on the local files and again on the public downloads, and the [public release check](https://github.com/wiiii653/natterjack/actions/runs/50592844892) passed. The packaged Linux app passed the keyboard-only smoke test. The status entry inside these archives still says the version is unpublished.
 
@@ -164,6 +166,8 @@
 The [M20 release](https://github.com/wiiii653/natterjack/releases/tag/0.20.0) records the original packaged application, offline rebuild and CI results. See the [release candidate notes](https://github.com/wiiii653/natterjack/releases/tag/1.0.0-rc.1) for the rebuilt archives and version checks.
 
 ## Partial
+
+- The shortcut fix was exercised under Xvfb with evilwm. Desktop keyboard remapping and physical device checks remain open.
 
 - D3 headless tests exercise component handlers and the real JUCE key route. Native dialogs and complete audio and MIDI setup workflows still need keyboard checks on Windows and macOS. Nobody has yet used FreeBirth with a screen reader.
 
