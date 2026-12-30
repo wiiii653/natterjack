@@ -144,7 +144,9 @@ Phase F adds per-pattern recording and editing of control movements. Each slice 
 | ID | Change | Acceptance |
 | --- | --- | --- |
 | F1 | **Motion**: record or draw the movement of 14 controls into each pattern, with its own view, undo and playback on the exact step. See [ADR 040](ADR/040-motion.md). | A constant movement renders byte for byte like the knob. Projects without motion keep their bytes and sound. Recording, copying, saving and exporting work in the real window. |
-| F2 | **MIDI control of the sound**: assign controllers to the synth filter, sends and Crunch as well, so a real knob can play and record them. | Every control in Motion can be assigned, learned, saved and moved. Old projects keep their 16 assignments and bytes. |
+| F2 | **MIDI control of the sound**: assign controllers to the synth filter, sends and Crunch as well, so a real knob can play and record them. See [ADR 041](ADR/041-midi-control.md). | Every control in Motion can be assigned, learned, saved and moved. Old projects keep their 16 assignments and bytes. |
+
+F1 is under review in [PR #36](https://github.com/wiiii653/natterjack/pull/36), based on the [1.2.1 fixes](https://github.com/wiiii653/natterjack/pull/35). F2 builds on F1 in `improve/f2-midi-control`. The two branches share schema 10. A physical MIDI controller check remains open.
 
 ### Later
 

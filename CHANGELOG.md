@@ -3,6 +3,7 @@
 ## 1.3.0-dev · Motion (in development)
 
 - **Record knob movement into a pattern.** Press **Shift + O** while a pattern plays and turn a control: each step remembers it. The new **Motion** view (**O**) shows the movement, lets you draw it with the mouse or the keyboard, and has its own undo. It covers gain, pan, sends and Crunch on every track and Cutoff, Resonance, Env mod, Decay and Accent on the synths. A mapped MIDI controller records too. Motion belongs to its pattern, follows launches and songs, and is part of WAV exports and stems. Projects with motion save schema 10 and do not open in 1.2; all others save and sound exactly as in 1.2.1. See [ADR 040](docs/ADR/040-motion.md).
+- **Assign a MIDI controller to any of these controls.** Until now a controller could move gains, pans and master effects. It can now also move both sends, Crunch and the synth filter controls, 54 controls in all. Select a control in the Motion view, click **Learn** and move a knob, or choose it under **Map to** in Song. Cutoff and Decay move by equal ratios, so a knob feels even to the ear. Assignments to the new controls save schema 10; the first 16 stay where they were. See [ADR 041](docs/ADR/041-midi-control.md).
 
 ## 1.2.1-dev · Fixes (in development)
 

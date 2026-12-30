@@ -2,6 +2,7 @@
 #include "midi/SequenceFile.h"
 #include "project/AtomicFile.h"
 #include "sequencer/PatternEditor.h"
+#include "sequencer/Targets.h"
 #include <doctest/doctest.h>
 #include <bit>
 #include <fstream>
@@ -2541,6 +2542,71 @@ TEST_CASE("schema 9 rejects malformed chip arrays and schemas 1-8 ignore stray c
     auto engineStorage = std::make_unique<Engine>();
     CHECK_THROWS(invalid.apply(*engineStorage));
     CHECK(defaults == Project::load(file));
+}
+
+TEST_CASE("Controllers assigned to sound controls save in schema 10 only when used") {
+    Folder folder;
+    const auto file = folder.dir / "controllers.fbproj";
+    auto p = defaultProject();
+    p.mapping.bind(3, 74);
+    p.mapping.bind(8 + fx::reverb, 2047);
+    p.save(file);
+    const auto plain = bytes(file);
+    CHECK(schemaVersion(plain) == 5);
+    CHECK_FALSE(nlohmann::json::parse(plain).contains("midiCCSound"));
+
+    // Every sound control at once, each with its own key.
+    for (int target = midi::Mapping::saved; target < midi::Mapping::targets; ++target)
+        p.mapping.bind(target, 128 + target);
+    p.save(file);
+    const auto text = bytes(file);
+    CHECK(schemaVersion(text) == 10);
+    const auto doc = nlohmann::json::parse(text);
+    CHECK(doc.at("midiCC").size() == 16);
+    CHECK(doc.at("midiCC")[3] == 74);
+    CHECK(doc.at("midiCCSound").size() == 4);
+    CHECK(doc.at("midiCCSound")[0].size() == 12);
+    CHECK(doc.at("midiCCSound")[3].size() == 7);
+    CHECK(doc.at("midiCCSound")[1].at("envMod") == 128 + targets::of(1, motion::envMod));
+    CHECK(Project::load(file) == p);
+    auto engine = std::make_unique<Engine>();
+    Project::load(file).apply(*engine);
+    CHECK(Project::capture(*engine) == p);
+
+    // One controller moves one control: binding it again frees the first.
+    p.mapping.bind(targets::of(0, motion::cutoff), 74);
+    CHECK(p.mapping.keys[3] == -1);
+    p.mapping.bind(3, 74);
+    for (int target = midi::Mapping::saved; target < midi::Mapping::targets; ++target) p.mapping.bind(target, -1);
+    p.save(file);
+    CHECK(bytes(file) == plain);
+    p.mapping.keys[size_t(targets::of(0, motion::cutoff))] = 74;
+    CHECK_THROWS(p.save(file));
+    CHECK(bytes(file) == plain);
+
+    auto good = LimitJson::parse(text);
+    REQUIRE(projectLoadsJson(file, good));
+    checkProjectArray(file, good, "/midiCCSound", 4);
+    checkProjectRange(file, withValue(good, "/midiCC/14", -1), "/midiCCSound/0/cutoff", 0, 2047);
+    const LimitJson none = LimitJson::object();
+    for (const auto& bad : {LimitJson(nullptr), LimitJson(1), LimitJson::object(), LimitJson::array(),
+                            LimitJson::array({none, none, none}),
+                            LimitJson::array({none, none, none, nullptr}),
+                            LimitJson::array({{{"gain", 1}}, none, none, none}),
+                            LimitJson::array({{{"volume", 1}}, none, none, none}),
+                            LimitJson::array({{{"cutoff", nullptr}}, none, none, none}),
+                            LimitJson::array({{{"cutoff", 1.5}}, none, none, none}),
+                            LimitJson::array({{{"cutoff", 74}}, none, none, none}), // the key of a gain
+                            LimitJson::array({{{"cutoff", 1}}, {{"cutoff", 1}}, none, none}),
+                            LimitJson::array({none, none, {{"cutoff", 1}}, none})}) {
+        CAPTURE(bad.dump());
+        auto broken = good;
+        broken["midiCCSound"] = bad;
+        CHECK_FALSE(projectLoadsJson(file, broken));
+        // Earlier schemas never had the field, so they ignore it.
+        broken["schemaVersion"] = 9;
+        CHECK(projectLoadsJson(file, broken));
+    }
 }
 
 TEST_CASE("Songs saved under the earlier product name keep their samples") {

@@ -611,7 +611,7 @@ void Panel::pollUi() {
     motionEdits.poll(ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown());
     if (motionView->isVisible()) motionView->poll();
     trackControlsUi->updateMotion(motionEdits.recording());
-    voiceUi->markMotions();
+    voiceUi->poll();
     pollWorkspace();
     if (performance->isVisible()) performance->poll();
     const bool ready = device.ready();

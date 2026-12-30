@@ -59,6 +59,7 @@ public:
     MotionGraph& laneEditor() { return lane; }
     int shownParam() const { return param; }
     void showParam(int);
+    void stopLearning();
 private:
     void updateHint();
     Panel& panel;
@@ -66,7 +67,7 @@ private:
     MotionEditor& editor;
     std::array<ui::Button, motion::count> names;
     std::array<ui::Slider, motion::count> knobs;
-    ui::Button record{"Record"}, undo{"Undo"}, redo{"Redo"}, clearLane{"Clear lane"}, clearAll{"Clear all"}, back{"Back"};
+    ui::Button record{"Record"}, undo{"Undo"}, redo{"Redo"}, clearLane{"Clear lane"}, clearAll{"Clear all"}, learn{"Learn"}, back{"Back"};
     MotionGraph lane;
     int param = motion::gain;
     juce::String readout, status;

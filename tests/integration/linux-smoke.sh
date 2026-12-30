@@ -29,7 +29,7 @@ cleanup() {
         snapshot "$FB_SMOKE_ARTIFACTS/failure"
         cp "$tmp"/hang* "$FB_SMOKE_ARTIFACTS/" 2>/dev/null
     fi
-    for process in "${rec:-}" "${pid:-}" "${receiver:-}" "${other:-}" "${candidate:-}"; do
+    for process in "${rec:-}" "${pid:-}" "${receiver:-}" "${other:-}" "${candidate:-}" "${knob:-}"; do
         if [[ -n "$process" ]]; then kill "$process" 2>/dev/null; fi
     done
     if [[ $status -ne 0 && -n ${FB_SMOKE_ARTIFACTS:-} ]]; then
@@ -1489,6 +1489,69 @@ if [[ ${FB_MIDI_TEST:-0} == 1 ]]; then
     command -v aconnect >/dev/null
     [[ $(aconnect -o | grep -c '^client ') == 1 ]]
     aconnect -o | grep -q "^client 14: 'Midi Through'"
+
+    # Learn a controller for Cutoff in the Motion view, then record it.
+    cc "$(dirname "$0")/midi-knob.c" -lasound -o "$tmp/midi-knob"
+    mkfifo "$tmp/knob"
+    "$tmp/midi-knob" < "$tmp/knob" &
+    knob=$!
+    exec 9> "$tmp/knob"
+    sleep .3
+    launch
+    xdotool windowfocus "$win" key ctrl+n
+    sleep .5
+    xdotool key t
+    sleep 1.2
+    click 194 523 # MIDI in: off, Midi Through, Natterjack knob.
+    sleep .5
+    xdotool key Down Down Return
+    sleep .8
+    # Only our own virtual controller may be connected.
+    LC_ALL=C aconnect -i -l | sed -n "/'Natterjack knob'/,/^client /p" | grep -q 'Connecting To'
+    xdotool key o
+    sleep .4
+    click 352 278 # Show Cutoff.
+    sleep .2
+    click 802 182 # Learn
+    sleep .4
+    echo "5 74 20" >&9
+    sleep .4
+    xdotool windowfocus "$win" key shift+o space
+    sleep .5
+    for value in 30 45 60 75 90 105 120 105 90 75 60 64; do
+        echo "5 74 $value" >&9
+        sleep .15
+    done
+    sleep .7
+    xdotool key shift+o space
+    sleep .3
+    xdotool windowfocus "$win" key ctrl+shift+s
+    choose_file 'Save project' "$tmp/Knob.fbproj"
+    python3 - "$tmp/Knob.fbproj" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['schemaVersion']==10
+assert d['midiCC']==[-1]*16
+assert d['midiCCSound']==[{'cutoff':4*128+74},{},{},{}], d['midiCCSound']
+steps=[v for v in d['patterns'][0]['banks'][0]['motion']['cutoff'] if v is not None]
+assert len(steps)>=8 and len(set(steps))>=4, steps
+knob=d['instruments']['acid'][0][0]
+assert knob==round(40*250**(64/127)), knob
+print('A learned MIDI controller moved and recorded Cutoff', steps)
+PY
+    xdotool windowfocus "$win" key ctrl+o
+    choose_file 'Open project' "$tmp/Knob.fbproj"
+    xdotool windowfocus "$win" key ctrl+shift+s
+    choose_file 'Save project' "$tmp/KnobAgain.fbproj"
+    cmp "$tmp/Knob.fbproj" "$tmp/KnobAgain.fbproj"
+    # Close before wait_app so its timeout helper cannot inherit the FIFO.
+    exec 9>&-
+    "$tmp/close-window" "$win"
+    wait_app
+    pid=
+    wait "$knob"
+    knob=
+
     launch
     xdotool windowfocus "$win" key t
     sleep 1.2
