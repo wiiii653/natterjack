@@ -12,12 +12,12 @@
 extern "C" size_t LLVMFuzzerMutate(uint8_t* data, size_t size, size_t maxSize);
 
 inline const fbfuzz::Json& cachedFixture(int schema, unsigned variant) {
-    static std::array<std::array<fbfuzz::Json, 2>, 10> fixtures;
-    static std::array<std::array<bool, 2>, 10> loaded{};
+    static std::array<std::array<fbfuzz::Json, 2>, 11> fixtures;
+    static std::array<std::array<bool, 2>, 11> loaded{};
     static constexpr const char* names[]{
         "", "schema1.fbproj", "schema2.fbproj", "schema3.fbproj", "schema4.fbproj",
         "schema5.fbproj", "schema6.fbproj", "schema7.fbproj", "schema8.fbproj",
-        "schema9.fbproj"};
+        "schema9.fbproj", "schema10.fbproj"};
     const int slot = schema == 9 && (variant & 1u) ? 1 : 0;
     if (!loaded[size_t(schema)][size_t(slot)]) {
         const char* name = slot ? "schema9-chip.fbproj" : names[schema];
@@ -37,11 +37,11 @@ inline int schemaFromDocument(const fbfuzz::Json& document) {
     if (version == document.end()) return 0;
     if (version->is_number_unsigned()) {
         const auto value = version->get<std::uint64_t>();
-        return value >= 1 && value <= 9 ? int(value) : 0;
+        return value >= 1 && value <= 10 ? int(value) : 0;
     }
     if (version->is_number_integer()) {
         const auto value = version->get<std::int64_t>();
-        return value >= 1 && value <= 9 ? int(value) : 0;
+        return value >= 1 && value <= 10 ? int(value) : 0;
     }
     return 0;
 }
@@ -51,7 +51,7 @@ inline int configuredSchema() {
     if (!value || !*value) return 0;
     char* end = nullptr;
     const long number = std::strtol(value, &end, 10);
-    return end != value && number >= 1 && number <= 9 ? int(number) : 0;
+    return end != value && number >= 1 && number <= 10 ? int(number) : 0;
 }
 
 inline size_t fbfuzzProjectJsonMutator(uint8_t* data, size_t size, size_t maxSize, unsigned seed) {

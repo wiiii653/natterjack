@@ -19,6 +19,7 @@
 #include "LiveView.h"
 #include "SoundView.h"
 #include "ChipView.h"
+#include "MotionView.h"
 #include "PlayView.h"
 #include "Sampler.h"
 #include "RollView.h"
@@ -54,6 +55,8 @@ public:
     void showPlaying(bool);
     void showSound(bool);
     void showChip(bool);
+    void showMotion(bool);
+    void recordMotion(bool);
     void showLive(bool);
     void showTimeline(bool);
     void showEffects(bool);
@@ -80,6 +83,7 @@ public:
     Engine::Bass& bass() { return device.engine.bass[track]; }
     PatternEditor& editor() { return isKit() ? grid().editor() : editors[track]; }
     DrumGrid& grid() { return drumUi->activeGrid(); }
+    MotionEditor& motionEditor() { return motionEdits; }
     bool hasDialog() const { return dialog != nullptr; }
     void launchDialog(juce::DialogWindow::LaunchOptions&);
     void chooseFile(Action action);
@@ -99,6 +103,7 @@ public:
     Sampler& samplerPanel() { return *sampler; }
     SoundView& soundPanel() { return *sound; }
     Performance& performancePanel() { return *performance; }
+    MotionView& motionPanel() { return *motionView; }
 
 private:
     void timerCallback() override;
@@ -183,6 +188,7 @@ private:
     ui::Style look;
     Device& device;
     std::array<PatternEditor, 2> editors;
+    MotionEditor motionEdits;
     std::array<int, 2> selections{};
     int track = 0;
     void setupTracks();
@@ -191,6 +197,7 @@ private:
     std::unique_ptr<Performance> performance;
     std::unique_ptr<SoundView> sound;
     std::unique_ptr<ChipView> chip;
+    std::unique_ptr<MotionView> motionView;
     juce::TooltipWindow tips{this, 500};
     juce::Component::SafePointer<juce::DialogWindow> dialog;
     juce::String status;

@@ -1,6 +1,8 @@
-# Natterjack 1.2.1-dev
+# Natterjack 1.3.0-dev
 
 ## Implemented
+
+- F1 adds **Motion**, control movement stored with each pattern, in development on `improve/f1-motion`. `src/sequencer/Motion.h` defines the 14 controls, the per-pattern values and their publication; `TripleBuffer.h` hands whole versions to the audio thread; `MotionEditor.h` records by watching the controls, draws, copies and owns 128 undo steps. `Engine` applies a step's values on its first frame. The Motion view (**O**, recording with **Shift + O**) has a slider for each control and a graph of up to 64 steps for mouse and keyboard. Amber dots mark controls that motion overrides. Projects with motion use schema 10, which stays open until 1.3 is published. See [ADR 040](docs/ADR/040-motion.md).
 
 - 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 

@@ -268,14 +268,26 @@ Json migrateV8toV9(Json document) {
     document["schemaVersion"] = 9;
     return document;
 }
+
+// Version 9 projects have no motion. Schema 10 keeps every other schema 9 rule,
+// so this step only removes later motion keys that schema 9 ignored.
+Json migrateV9toV10(Json document) {
+    if (document.contains("patterns") && document["patterns"].is_array())
+        for (auto& pattern : document["patterns"])
+            if (pattern.is_object() && pattern.contains("banks") && pattern["banks"].is_array())
+                for (auto& bank : pattern["banks"])
+                    if (bank.is_object()) bank.erase("motion");
+    document["schemaVersion"] = 10;
+    return document;
+}
 }
 
 Json migrateProject(Json document) {
     const auto& numberVersion = document.at("schemaVersion");
     const bool supported = numberVersion.is_number_unsigned()
-        ? numberVersion.get<uint64_t>() >= 1 && numberVersion.get<uint64_t>() <= 9
+        ? numberVersion.get<uint64_t>() >= 1 && numberVersion.get<uint64_t>() <= 10
         : numberVersion.is_number_integer() && numberVersion.get<int64_t>() >= 1
-            && numberVersion.get<int64_t>() <= 9;
+            && numberVersion.get<int64_t>() <= 10;
     check(supported, "Unsupported project version. Open this file with its original version of Natterjack.");
     const int schema = numberVersion.get<int>();
     const auto& version = document.at("appVersion");
@@ -312,6 +324,9 @@ Json migrateProject(Json document) {
             document = migrateV8toV9(std::move(document));
             [[fallthrough]];
         case 9:
+            document = migrateV9toV10(std::move(document));
+            [[fallthrough]];
+        case 10:
             break;
     }
     return document;

@@ -26,7 +26,7 @@ constexpr size_t projectLimit = 4 * 1024 * 1024;
 constexpr size_t kitLimit = 1024 * 1024;
 
 bool defaultBank(const Bank& bank, int rows) {
-    if (bank.length != 16 || int(bank.lanes.size()) != rows) return false;
+    if (bank.length != 16 || int(bank.lanes.size()) != rows || !bank.motion.empty()) return false;
     for (const auto& lane : bank.lanes)
         for (const auto& step : lane)
             if (!(step == Step{})) return false;
@@ -80,6 +80,13 @@ bool usesChip(const Project& p) {
     const chip::Settings defaults;
     for (const auto& settings : p.chips)
         if (!(settings == defaults)) return true;
+    return false;
+}
+
+bool usesMotion(const Project& p) {
+    for (const auto& track : p.tracks)
+        for (const auto& bank : track.banks)
+            if (!bank.motion.empty()) return true;
     return false;
 }
 
@@ -159,6 +166,18 @@ void resolve(const std::filesystem::path& file, drums::Samples& samples) {
     }
 }
 
+void validateMotion(const std::vector<MotionLane>& lanes, int track) {
+    int previous = -1;
+    for (const auto& lane : lanes) {
+        check(lane.param > previous && lane.param < motion::available(track), "Invalid motion control.");
+        previous = lane.param;
+        check(!motion::empty(lane.values), "Empty motion lane.");
+        const auto& range = motion::ranges[size_t(lane.param)];
+        for (const int value : lane.values)
+            check(value == motion::off || (value >= range.low && value <= range.high), "Invalid motion value.");
+    }
+}
+
 void validateProject(const Project& p) {
     check(p.tempo >= Clock::minBpm && p.tempo <= Clock::maxBpm, "Invalid tempo.");
     check(p.master >= Engine::minGain && p.master <= Engine::maxGain, "Invalid master gain.");
@@ -234,6 +253,7 @@ void validateProject(const Project& p) {
         for (const auto& bank : t.banks) {
             check(bank.length >= 1 && bank.length <= Pattern::capacity, "Invalid pattern length.");
             check(int(bank.lanes.size()) == rows, "Incomplete bank.");
+            validateMotion(bank.motion, i);
             for (const auto& lane : bank.lanes)
                 for (const auto& s : lane) {
                     check(s.note >= Pattern::minNote && s.note <= Pattern::maxNote, "Invalid step note.");
@@ -307,15 +327,54 @@ void appendSteps(std::string& out, const Pattern::Steps& steps, bool synth, bool
     out.push_back(']');
 }
 
+void appendMotion(std::string& out, const std::vector<MotionLane>& lanes) {
+    out += ",\"motion\":{";
+    bool first = true;
+    for (const auto& lane : lanes) {
+        if (!first) out.push_back(',');
+        first = false;
+        appendKey(out, motion::ranges[size_t(lane.param)].key);
+        out.push_back('[');
+        for (int i = 0; i < Pattern::capacity; ++i) {
+            if (i) out.push_back(',');
+            const int value = lane.values[size_t(i)];
+            if (value == motion::off) out += "null";
+            else appendNumber(out, value);
+        }
+        out.push_back(']');
+    }
+    out.push_back('}');
+}
+
+std::vector<MotionLane> readMotion(const Json& data, int track) {
+    check(data.is_object() && !data.empty(), "Invalid motion data.");
+    motion::Slot slot;
+    for (const auto& [key, values] : data.items()) {
+        int param = 0;
+        while (param < motion::available(track) && key != motion::ranges[size_t(param)].key) ++param;
+        check(param < motion::available(track), "Invalid motion control.");
+        arraySize(values, Pattern::capacity);
+        const auto& range = motion::ranges[size_t(param)];
+        auto lane = motion::emptyLane();
+        for (int i = 0; i < Pattern::capacity; ++i)
+            if (!values[size_t(i)].is_null())
+                lane[size_t(i)] = motion::Value(number(values[size_t(i)], range.low, range.high));
+        check(!motion::empty(lane), "Empty motion lane.");
+        slot.set(param, lane);
+    }
+    return motionLanes(slot);
+}
+
 std::string encode(const Project& p) {
+    const bool motionData = usesMotion(p);
     const bool crunchData = usesCrunch(p);
     const bool chipData = usesChip(p);
     const bool schema9 = crunchData || chipData;
     const bool sendData = usesSends(p);
     const bool pages = usesPatternPages(p) || usesSongExtension(p) || usesNewLocks(p)
-                       || sendData || schema9;
+                       || sendData || schema9 || motionData;
     const bool expanded = p.tracks[0].voicing || p.tracks[1].voicing;
-    const int schema = schema9 ? 9 : pages ? 8 : expanded ? 7 : hasReferences(p) ? 6 : 5;
+    const int schema = motionData ? 10 : schema9 ? 9 : pages ? 8 : expanded ? 7 : hasReferences(p) ? 6 : 5;
     std::string out;
     out.reserve(128 * 1024);
     out.push_back('{');
@@ -403,7 +462,7 @@ std::string encode(const Project& p) {
             out += ",\"delaySend\":"; appendNumber(out, t.delaySend);
             out += ",\"reverbSend\":"; appendNumber(out, t.reverbSend);
         }
-        if (schema == 9 && !(t.crunch == fx::Crunch::Settings{})) {
+        if (schema9 && !(t.crunch == fx::Crunch::Settings{})) {
             out += ",\"crunch\":";
             appendIntList(out, t.crunch.values);
         }
@@ -428,7 +487,9 @@ std::string encode(const Project& p) {
                 if (r) out.push_back(',');
                 appendSteps(out, bank.lanes[r], i < 2, pages);
             }
-            out += "],\"length\":"; appendNumber(out, bank.length); out.push_back('}');
+            out += "],\"length\":"; appendNumber(out, bank.length);
+            if (!bank.motion.empty()) appendMotion(out, bank.motion);
+            out.push_back('}');
         }
         out += "],\"resolution\":"; appendNumber(out, t.resolution);
         out += ",\"selected\":"; appendNumber(out, t.selected);
@@ -615,6 +676,7 @@ Project decode(Json document) {
             }
             check(banks[b].is_object(), "Invalid pattern entry.");
             bank.length = number(banks[b].at("length"), 1, Pattern::capacity);
+            if (banks[b].contains("motion")) bank.motion = readMotion(banks[b].at("motion"), i);
             const auto& laneRows = banks[b].at("lanes");
             arraySize(laneRows, rows);
             for (const auto& lane : laneRows) {
@@ -651,6 +713,21 @@ Project decode(Json document) {
 }
 }
 
+std::vector<MotionLane> motionLanes(const motion::Slot& slot) {
+    std::vector<MotionLane> result;
+    if (!slot.used) return result;
+    for (int param = 0; param < motion::count; ++param)
+        if (slot.used >> param & 1u) result.push_back({param, slot.lanes[size_t(param)]});
+    return result;
+}
+
+motion::Slot motionSlot(const std::vector<MotionLane>& lanes) {
+    motion::Slot slot;
+    for (const auto& lane : lanes)
+        if (lane.param >= 0 && lane.param < motion::count) slot.set(lane.param, lane.values);
+    return slot;
+}
+
 Project Project::capture(const Engine& e) {
     Project p;
     p.song = e.timeline.read();
@@ -685,6 +762,7 @@ Project Project::capture(const Engine& e) {
         for (int b = 0; b < Pattern::slots; ++b) {
             auto& bank = c.banks[b];
             bank.length = t.lengths[b].load();
+            bank.motion = motionLanes(t.moves.slot(b));
             const int count = c.voicing ? Poly::count : laneCounts[i];
             bank.lanes.resize(count);
             for (int k = 0; k < count; ++k) {
@@ -721,6 +799,7 @@ void Project::apply(Engine& e) const {
         for (auto& bank : tracks[i].banks) {
             check(bank.length >= 1 && bank.length <= Pattern::capacity, "Invalid pattern length.");
             check(bank.lanes.size() == size_t(mode ? Poly::count : laneCounts[i]), "Incomplete bank.");
+            validateMotion(bank.motion, i);
         }
     }
     e.stop();
@@ -756,6 +835,7 @@ void Project::apply(Engine& e) const {
         for (int b = 0; b < Pattern::slots; ++b) {
             t.beginEdit(b);
             t.lengths[b].store(c.banks[b].length);
+            t.moves.setSlot(b, motionSlot(c.banks[b].motion));
             const auto& lanes = c.banks[b].lanes;
             for (int k = 0; k < (i < 2 ? Poly::count : laneCounts[i]); ++k) {
                 auto& pattern = i < 2 ? e.bass[i].lane(k) : e.kits[i - 2].lanes[k].pattern;

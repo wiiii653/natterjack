@@ -25,6 +25,7 @@ void Panel::showSampler(bool visible) {
     if (visible) {
         showEffects(false);
         showChip(false);
+        showMotion(false);
         if (!isKit()) selectTrack(2, true);
         transportPanel().setMonitor(false);
     } else sampler->leave();

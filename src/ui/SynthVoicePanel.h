@@ -13,6 +13,7 @@ public:
     void setTrack(int track, bool kit);
     void sync();
     void syncPoly();
+    void markMotions();
     void setMonitor(bool on);
     void refreshChipNotice();
     ui::Button& rollOpener() { return roll; }

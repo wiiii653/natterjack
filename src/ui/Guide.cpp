@@ -14,26 +14,27 @@ public:
         label(title, "Keyboard shortcuts", 24, 16, 390, 34, 23, bright);
         label(version, "Natterjack " NATTERJACK_VERSION, 420, 18, 225, 30, 16, mint);
         const char* keys[]{"F6 / Shift + F6", "Tab / Shift + Tab", "Enter", "Arrows / Backspace",
-                           "1 through 4", "[  ]    /    G", "A / S       Z / X", "L/T/F/V/R/B/P/C", "Space / M",
+                           "1 through 4", "[  ]    /    G", "A / S       Z / X", "L/T/F/V/R/B/P/C/O", "Shift + O", "Space / M",
                            "I  (narrow window)", "Ctrl + Z", "Ctrl + Alt + Z", "Ctrl + N / O / S / E",
                            "Ctrl + plus / minus / 0", "Ctrl + Shift + M"};
         const char* actions[]{"Jump from Header through Mixer, forward or back", "Move through individual controls",
                               "Press a button or type a slider value", "Move in a grid, adjust a slider or reset it",
                               "Select a track. Up and Down change drum rows", "Select a step or toggle its note or hit",
-                              "Accent / synth slide, lower or raise synth note", "Live, Song, FX, Sound, Keys, Sampler, Piano roll, Chip",
+                              "Accent / synth slide, lower or raise synth note", "Live, Song, FX, Sound, Keys, Sampler, Piano roll, Chip, Motion",
+                              "Record control movement into the playing pattern, or stop",
                               "Play or stop  /  mute or unmute", "Open or close the project, pattern and mixer side panel",
                               "Undo in this view. Add Shift to redo",
                               "Undo song, sound and mix edits from any view", "New, open, save or export a WAV",
                               "Enlarge, shrink or restore the window. Compact sizes reflow the panels.",
                               "Open Song and focus the MIDI output port"};
-        for (int i = 0; i < 15; ++i) {
+        for (int i = 0; i < 16; ++i) {
             String key = keys[i];
 #if JUCE_MAC
             key = key.replace("Ctrl", "Cmd").replace("Alt", "Option");
 #endif
-            const int y = 60 + i * 21;
-            label(shortcuts[i], key, 25, y, 195, 22, 15, mint);
-            label(details[i], actions[i], 220, y, 427, 22, 15, bright);
+            const int y = 58 + i * 20;
+            label(shortcuts[i], key, 25, y, 195, 20, 15, mint);
+            label(details[i], actions[i], 220, y, 427, 20, 15, bright);
         }
         label(audio, "AUDIO OUTPUT", 26, 388, 215, 25, 14, amber);
         label(route, "", 26, 415, 619, 25, 16, bright);
@@ -88,7 +89,7 @@ private:
     }
     Device& device;
     Label title, version, audio, route, load;
-    std::array<Label, 15> shortcuts, details;
+    std::array<Label, 16> shortcuts, details;
     ui::Button copy{"Copy diagnostics"};
     int copied = 0;
 };
@@ -235,6 +236,7 @@ Component* Panel::sectionAnchor(int group) {
             if (live->isVisible()) return &live->anchor();
             if (sound->isVisible()) return &sound->anchor();
             if (chip->isVisible()) return &chip->anchor();
+            if (motionView->isVisible()) return &motionView->anchor();
             if (timelineView->isVisible()) return &timelineView->anchor();
             if (performance->isVisible()) return &performance->anchor();
             if (isKit()) return &grid().anchor();

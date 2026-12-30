@@ -86,6 +86,7 @@ constexpr Recorded recordedFixtures[]{
     {"schema7.fbproj", "ae2e5be9dc628a52", {"c472cc0086e7a282", "822b8f3bfdd2ac19", "09657ce12a85e345", "7ab5024d8230c8eb"}, "d1f36c0e7e50db05"},
     {"schema7-rc1.fbproj", "940a346604149044", {"ad1f7d53ccea815c", "cc48ee5b1b6b6086", "9443fe38558983d4", "b8da4f1ad8769c27"}, "825dadf0040e628a"},
     {"schema8.fbproj", "5277a0e8fdea1461", {"f220a17d2cbf5383", "68642902041ade13", "f220a17d2cbf5383", "f220a17d2cbf5383"}, "4ae88dac981d7e29"},
+    {"schema10.fbproj", "e757eabdeafd4f01", {"b1c97d3b981e0f23", "b76d9452c87f4ac1", "91076ba604f4ebf7", "701d7ec72e2b32cf"}, "8943feb7af8d0824"},
 };
 }
 
@@ -94,8 +95,9 @@ TEST_CASE("golden fixtures keep their recorded stream, stem and MIDI hashes") {
     // have master or track mutes set, so the compact 1-second audio renders
     // clear mutes and solos to exercise every fixture's patterns, samples,
     // effects and stems through the engine; the full unedited exports were
-    // compared separately. Hashes were recorded from the pre-C4 engine on
-    // Linux x86-64 with GCC 15. Cross-compiler bit identity is not promised.
+    // compared separately. Hashes were recorded from the pre-C4 engine, and
+    // schema 10 from the F1 engine, on Linux x86-64 with GCC 15.
+    // Cross-compiler bit identity is not promised.
     const std::vector<int> fixed{512};
     const std::vector<int> uneven{37, 511, 128, 1024, 97, 239, 64, 333};
     for (const auto& fixture : recordedFixtures) {

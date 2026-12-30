@@ -15,6 +15,7 @@ void Panel::showPlaying(bool visible) {
     if (visible) {
         showEffects(false);
         showChip(false);
+        showMotion(false);
         transportPanel().setMonitor(false);
     }
     else {

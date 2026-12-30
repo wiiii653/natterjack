@@ -4,7 +4,7 @@
 # The project must be the converted Glass Harbor demo with Natterjack Samples beside it.
 # Runs under a private Xvfb display, a private HOME and XDG directories, and a
 # temporary PulseAudio-compatible null sink. Never touches the real audio device.
-# Exit status: 0 when all 19 images were captured; 3 when the 14 non-MIDI images
+# Exit status: 0 when all 20 images were captured; 3 when the 15 non-MIDI images
 # were captured and the five MIDI images were skipped because ALSA sequencer
 # virtual receivers are unavailable; 1 on error.
 set -euo pipefail
@@ -344,6 +344,27 @@ xdotool windowfocus "$win" key space
 sleep .3
 stop_app
 
+# Motion view while a Cutoff sweep is being recorded.
+start_app motion
+xdotool windowfocus "$win" key ctrl+o
+choose_file 'Open project' "$project"
+sleep .8
+xdotool key 1 o shift+o
+sleep .3
+xdotool mousemove --window "$win" 306 308
+xdotool key space
+sleep .15
+xdotool mousedown 1
+for x in 312 320 330 342 354 366 376 384 390 392 390 384 376 366 354 342 330 320 312 318 330 344 358 370 380 386 384; do
+    xdotool mousemove --window "$win" "$x" 308
+    sleep .11
+done
+capture_win motion
+xdotool mouseup 1
+xdotool windowfocus "$win" key shift+o space
+sleep .3
+stop_app
+
 midi_available=0
 if command -v aconnect >/dev/null 2>&1 && command -v cc >/dev/null 2>&1 \
         && [[ -r "$repo/tests/integration/midi-receiver.c" ]] \
@@ -505,6 +526,7 @@ fi
 expected=(
     natterjack:1260x726 kit:1260x726 keys:1260x726 pads:1260x726 sampler:1260x726
     sound:1260x726 live:1260x726 roll:1260x726 effects:1260x726 sends:1260x726 chip:1260x726
+    motion:1260x726
     compact:880x600 compact-side:880x600 help:672x544
 )
 if [[ $midi_available == 1 ]]; then
@@ -526,10 +548,10 @@ for item in "${expected[@]}"; do
     install -m 0644 "$file" "$out/$name.png"
 done
 if [[ $midi_available == 1 ]]; then
-    echo "Captured all 19 screenshots in $out"
+    echo "Captured all 20 screenshots in $out"
 else
     echo "Waiting on ALSA sequencer virtual MIDI receivers: skipped song.png, split.png, timing.png, routing.png and import.png." >&2
     echo "The MIDI screenshots need aconnect, a C compiler, ALSA headers and only the default Midi Through output at startup." >&2
-    echo "Captured the 14 other screenshots in $out." >&2
+    echo "Captured the 15 other screenshots in $out." >&2
     exit 3
 fi

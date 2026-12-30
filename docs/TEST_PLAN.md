@@ -150,6 +150,16 @@ The Linux script also shrinks the window, edits tempo by keyboard, selects the s
 
 The Live suite covers replacement and cancellation at four launch boundaries, all track rates in uneven blocks, early and late drum triggers, slide and ratchet collisions, protected mutation, momentary overrides, recording limits, high pattern slots, exact replay through a second engine and take clipping. The project suite checks disk round trips, validation, an odd swung final step and matching stem duration. The Linux smoke script opens Live, changes timing and protection, mutates and undoes, records keyboard and mouse launches, holds a snare roll, reopens the take and checks the exported frame count. During an interactive pass also test changing the device while armed, stopping before a downbeat and returning to the previous song with Undo.
 
+## Motion
+
+- [tests/audio/Motion.cpp](../tests/audio/Motion.cpp) proves the main rule: for each of the 14 controls on each track that has it, motion with one value on every step renders byte for byte like the knob at that value. The same holds for all controls together in the mix, every stem and the tail. A project without motion renders as if motion had never been set.
+- The same file checks the exact frame a value starts and ends on, equal output for fixed and uneven blocks at 44.1, 48 and 96 kHz and after a restart, the order step lock, motion, knob, patterns changed by launch, song and rest, and an edit to the step that is playing.
+- Recording is tested as the app does it, with a look at the controls every 1/30 s: one touch is one undo step, a slow window leaves no gaps, a launch continues in the new pattern, and presets, Song mode, count-in and a stopped transport record nothing.
+- [tests/unit/Project.cpp](../tests/unit/Project.cpp) checks both limits of every motion control on every track, the array size, empty and unknown entries, and that schemas 1–9 ignore the key. `schema10.fbproj` joins the golden and fuzz fixtures, and its render, stem and MIDI hashes are recorded.
+- [tests/ui/Motion.cpp](../tests/ui/Motion.cpp) draws with the mouse, edits with the keyboard, reads the spoken value of a step, follows track, pattern and length, and copies, doubles, saves and reopens motion. The text, layout, keyboard and accessibility tests include the Motion view.
+- `engine_threads` publishes numbered versions while a reader checks that no version is mixed or goes backwards. In `engine_profile` the nine loaded rows move every control on every step.
+- The Linux smoke test records a moving Cutoff with the mouse during playback, draws Gain, undoes one drawing, saves and checks the values in the file.
+
 ## Track Crunch
 
 - Run [tests/audio/Crunch.cpp](../tests/audio/Crunch.cpp). Rate tests drive a one-level-per-latch triangle at 44.1, 48 and 96 kHz, plus 8 and 768 kHz devices, measure decision-boundary crossings over one second against the rate table formula and verify the fractional-latch reference output, including the time-weighted transition frame. Level tests check the exact 8-bit, 4-bit and 15-magnitude/zero sets, geometric decision thresholds and silence.

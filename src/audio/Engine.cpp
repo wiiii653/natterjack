@@ -165,8 +165,24 @@ void Engine::resetTracks() noexcept {
     }
     active = {};
     seq = {};
+    moved = {};
+    movedTracks = 0;
     edge = origin = 0;
     for (auto& crunch : crunches) crunch.reset();
+}
+
+// Called at the exact frame a step begins. The synth patch changes here, before
+// the step's note fires; render() applies the rest within the same frame.
+void Engine::move(size_t i, const motion::Values& next, bool restart) noexcept {
+    if (next == moved[i]) return;
+    moved[i] = next;
+    movedTracks |= 1u << i;
+    if (i >= 2) return;
+    manual[i] = motion::apply(knobs[i], next);
+    // The first step of a run starts on its own values instead of gliding from
+    // the knobs.
+    if (restart) for (auto& voice : voices[i]) voice.reset(manual[i], manualChip[i]);
+    for (int r = 0; r < parts[i]; ++r) updatePatch(i, r);
 }
 
 acid::Patch Engine::patched(size_t index, int row) const noexcept {
@@ -307,6 +323,7 @@ void Engine::advanceTracks(int stem) noexcept {
             if (slot == Scene::rest) {
                 s.next = Groove::never;
                 tracks[i].position.store(-1);
+                move(i, {});
                 if (i < 2) {
                     active[i] = {};
                     for (int r = 0; r < parts[i]; ++r) {
@@ -366,6 +383,7 @@ unsigned Engine::dispatch(size_t i, Groove::Time now) noexcept {
     if (now >= s.nominal) {
         cursor[i] = s.pending;
         tracks[i].position.store(s.pending);
+        move(i, tracks[i].moves.at(slot, s.pending), edge == 1 && now == 0);
         s.nominal += s.span;
     }
     s.next = std::min(s.nominal, s.preview);
@@ -585,6 +603,7 @@ float Engine::synthSample(size_t t) noexcept {
 void Engine::render(float* const* outputs, int channels, int frames, int stem, std::uint64_t micros) noexcept {
     if (frames <= 0) return;
     latchAudible();
+    for (auto& track : tracks) track.moves.latch();
     for (auto& kit : kits) kit.block();
     listen.block(rate);
     const auto outputEpoch = midiOut.epoch();
@@ -636,13 +655,22 @@ void Engine::render(float* const* outputs, int channels, int frames, int stem, s
         solo[i] = tracks[i].solo.load();
         soloing |= solo[i];
     }
-    for (size_t i = 0; i < tracks.size(); ++i) {
-        auto& t = tracks[i];
-        if (t.muted.load() || (soloing && !solo[i])) continue;
-        audible |= 1u << i;
-        const float gain = std::pow(10.f, std::clamp(t.gain.load(), -60, 6) / 20.f);
-        const float pan = std::clamp(t.pan.load(), -100, 100) / 100.f;
+    // Motion edits reach the step that is already playing. A tail rings out
+    // with the values of its last step.
+    if (!offlineTail)
+        for (size_t i = 0; i < tracks.size(); ++i)
+            moved[i] = running && clock.frame() != 0 ? tracks[i].moves.at(playingSlot[i], cursor[i])
+                                                     : motion::Values{};
+    const auto aim = [&](size_t i) noexcept {
+        const auto& t = tracks[i];
+        const float gain = std::pow(10.f, std::clamp(moved[i].pick(motion::gain, t.gain.load()), -60, 6) / 20.f);
+        const float pan = std::clamp(moved[i].pick(motion::pan, t.pan.load()), -100, 100) / 100.f;
         targets[i] = {gain * std::min(1.f, 1 - pan), gain * std::min(1.f, 1 + pan)};
+    };
+    for (size_t i = 0; i < tracks.size(); ++i) {
+        if (tracks[i].muted.load() || (soloing && !solo[i])) continue;
+        audible |= 1u << i;
+        aim(i);
     }
     const float monitorMix = float(testTone.load());
     const bool pending = std::min(player.due[0], player.due[1]) < frames;
@@ -664,7 +692,8 @@ void Engine::render(float* const* outputs, int channels, int frames, int stem, s
     if (running)
         clock.play();
     for (size_t i = 0; i < voices.size(); ++i) {
-        manual[i] = bass[i].synth.read();
+        knobs[i] = bass[i].synth.read();
+        manual[i] = motion::apply(knobs[i], moved[i]);
         manualChip[i] = bass[i].chip.read();
         for (int r = 0; r < parts[i]; ++r) updatePatch(i,r);
     }
@@ -674,15 +703,16 @@ void Engine::render(float* const* outputs, int channels, int frames, int stem, s
     const int held = offlineTail ? 0 : gestures.load();
     rack.block(effects, bpm, held & echo, held & space);
     for (size_t i = 0; i < tracks.size(); ++i)
-        crunches[i].block(tracks[i].crunch.read());
-    if (stem < 0) {
+        crunches[i].block(motion::apply(tracks[i].crunch.read(), moved[i]));
+    const auto aimSends = [&]() noexcept {
         std::array<int, fx::Sends::tracks> delayLevels{}, reverbLevels{};
         for (size_t i = 0; i < tracks.size(); ++i) {
-            delayLevels[i] = tracks[i].delaySend.load();
-            reverbLevels[i] = tracks[i].reverbSend.load();
+            delayLevels[i] = moved[i].pick(motion::delaySend, tracks[i].delaySend.load());
+            reverbLevels[i] = moved[i].pick(motion::reverbSend, tracks[i].reverbSend.load());
         }
         sends.block(effects, delayLevels, reverbLevels, bpm);
-    }
+    };
+    if (stem < 0) aimSends();
     if (firstPreview || (starting && preroll)) {
         rack.edge(effects, 0, true);
         if (stem < 0) sends.edge(effects, 0, true);
@@ -723,6 +753,23 @@ void Engine::render(float* const* outputs, int channels, int frames, int stem, s
             std::array<unsigned, 4> fired{};
             for (size_t j = 0; j < tracks.size(); ++j)
                 if (now >= seq[j].next) fired[j] = dispatch(j, now);
+            if (movedTracks) {
+                const bool restart = edge == 1 && now == 0;
+                for (size_t j = 0; j < tracks.size(); ++j) {
+                    if (!(movedTracks & (1u << j))) continue;
+                    if (audible & (1u << j)) aim(j);
+                    if (restart) {
+                        gains[j] = targets[j];
+                        crunches[j].reset();
+                    }
+                    crunches[j].block(motion::apply(tracks[j].crunch.read(), moved[j]));
+                }
+                if (stem < 0) {
+                    aimSends();
+                    if (restart) sends.edge(effects, clock.step(), true);
+                }
+                movedTracks = 0;
+            }
             if (held && clock.slice() >= 0 && clock.slice() % 3 == 0) {
                 std::array<Step, drums::rows> hits{};
                 hits[drums::snare] = {36, 76, 60, true, clock.slice() == 0};

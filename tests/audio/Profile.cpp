@@ -113,6 +113,14 @@ bool profile(std::ostream& out, int rate, int frames, bool sendsActive) {
             e.tracks[i].crunch.set(fb::fx::Crunch::high, 8 - i * 4);
             e.tracks[i].crunch.set(fb::fx::Crunch::filter, 1);
             e.tracks[i].crunch.set(fb::fx::Crunch::mix, 75 + i * 8);
+            // Every control moves on every step, the most motion can ask for.
+            for (int param = 0; param < fb::motion::available(i); ++param) {
+                const auto& range = fb::motion::ranges[size_t(param)];
+                fb::motion::Lane lane;
+                for (int k = 0; k < fb::Pattern::capacity; ++k)
+                    lane[size_t(k)] = fb::motion::Value(range.low + (range.high - range.low) * ((k * 37 + param * 11) % 64) / 63);
+                e.tracks[i].moves.setLane(0, param, lane);
+            }
         }
     }
     e.effects.sound.apply({24, 81, 70, 31, 95, 80, -24, 8, 3, 240, 6, 90, 2});

@@ -131,13 +131,14 @@ void closeAllViews(Panel& panel) {
     panel.showPlaying(false);
     panel.showSound(false);
     panel.showChip(false);
+    panel.showMotion(false);
     panel.showLive(false);
     panel.showTimeline(false);
     panel.showEffects(false);
 }
 
 void openKeyView(Panel& panel, int view) {
-    const std::array<int, 8> keys{'P', 'B', 'R', 'V', 'C', 'L', 'T', 'F'};
+    const std::array<int, 9> keys{'P', 'B', 'R', 'V', 'C', 'O', 'L', 'T', 'F'};
     if (view < 0) return;
     panel.keyPressed(juce::KeyPress(keys[size_t(view)]));
 }
@@ -154,7 +155,7 @@ TEST_CASE("Assembled window keeps every control inside, unclipped, separate and 
         panel.applyLayout(ui::layoutWindow(size.first, size.second, false));
         for (int track = 0; track < 4; ++track) {
             panel.selectTrack(track);
-            for (int view = -1; view < 8; ++view) {
+            for (int view = -1; view < 9; ++view) {
                 closeAllViews(panel);
                 openKeyView(panel, view);
                 for (int mode = 0; mode < 2; ++mode) {
@@ -348,7 +349,7 @@ TEST_CASE("A view resized while open matches the same view opened at that size")
     };
     std::array<Window, 4> windows;
     for (int track : {0, 2})
-        for (int view = -1; view < 8; ++view) {
+        for (int view = -1; view < 9; ++view) {
             std::array<decltype(places(*windows[0].panel)), 4> opened;
             for (size_t i = 0; i < sizes.size(); ++i) {
                 auto& panel = *windows[i].panel;

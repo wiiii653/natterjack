@@ -137,6 +137,15 @@ The owner asked on 2026-12-19 for the character of 1980s home-computer sound chi
 
 Status: E1 is merged into `develop/1.2` in [PR #25](https://github.com/wiiii653/natterjack/pull/25), verified by all eight jobs of [run 50470710031](https://github.com/wiiii653/natterjack/actions/runs/50470710031) (the app test needed a rerun after a start-up window race in the test script), with the per-track Crunch DSP, lock-free controls, Chip view shortcut C, schema 9 migrations and fixtures, tests and fuzz coverage; see [ADR 033](ADR/033-track-crunch.md) and [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md). E2 is merged in [PR #26](https://github.com/wiiii653/natterjack/pull/26), verified by all eight jobs of [run 50482496363](https://github.com/wiiii653/natterjack/actions/runs/50482496363), after a review that fixed six playing faults; see [ADR 034](ADR/034-chip-voice.md). E3 is merged in [PR #27](https://github.com/wiiii653/natterjack/pull/27), verified by all eight jobs of [run 50494535690](https://github.com/wiiii653/natterjack/actions/runs/50494535690), after a review that rebuilt the clap and snare noise and centred the buzz waves, with the Pixel factory kit (shared chip oscillator and shift registers, no new schema fields), six chip voice presets after the old eight, exact schema 9 reject-message and boundary checks, the combined pattern and song round trip, a single chip-sound guide section and `chip.png`; see [ADR 035](ADR/035-chip-drums.md) and [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
 
+### Phase F: Motion (1.3)
+
+On 2026-12-30 the owner asked to push the project as far as it goes. This phase starts with the instrument itself: movement that is played, not programmed. Each slice is its own pull request on top of the 1.2.1 fixes. The new fields need schema 10, which stays open until 1.3 is published.
+
+| ID | Change | Acceptance |
+| --- | --- | --- |
+| F1 | **Motion**: record or draw the movement of 14 controls into each pattern, with its own view, undo and playback on the exact step. See [ADR 040](ADR/040-motion.md). | A constant movement renders byte for byte like the knob. Projects without motion keep their bytes and sound. Recording, copying, saving and exporting work in the real window. |
+| F2 | **MIDI control of the sound**: assign controllers to the synth filter, sends and Crunch as well, so a real knob can play and record them. | Every control in Motion can be assigned, learned, saved and moved. Old projects keep their 16 assignments and bytes. |
+
 ### Later
 
 FLAC export, a polyphonic synth (P2), VST3/CLAP plugins (check the JUCE AGPL terms against plugin distribution), Linux ARM and Flatpak/AppImage packaging.

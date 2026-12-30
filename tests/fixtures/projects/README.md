@@ -19,6 +19,7 @@ only `appVersion` with `"0.0.0"`.
 | `schema8.fbproj` | this branch before C1 | 8 | 16 banks with null defaults, patterns on pages 2-4, 23 scenes, long and short lock steps and track sends |
 | `schema9.fbproj` | this branch E1 encoder | 9 | Crunch on Acid A and Acid B (Acid B with mix 0), inherited sample assignments and page-4 patterns |
 | `schema9-chip.fbproj` | this branch E2 encoder | 9 | Varied chip voice settings on Acid A and Acid B plus the E1 Crunch, sample and page-4 content |
+| `schema10.fbproj` | the F1 encoder, before 1.3 | 10 | The chip fixture with the song off and motion for every control: all 14 on Acid A, steps beyond the pattern length, a pattern with motion but no notes, and both kits |
 
 To make a fixture, the tag was checked out in a temporary `git worktree`
 outside the repository and built as an engine-only Release library. A small
@@ -28,14 +29,15 @@ assigned original short generated WAVs where the version supports samples, and
 called that release's `Project::save`. The schema 8 fixture was made the same
 way against this branch before the decoder changed. The schema 9 fixtures were
 written by the E1 and E2 encoders. Schema 9 is frozen since 1.2.0, so do not
-regenerate them. The temporary worktrees and
+regenerate them. Schema 10 stays open until 1.3 is published; until then its
+fixture may be written again when the format gains a field. The temporary worktrees and
 build trees were removed after generation.
 
-Each schema 6, 7, 8 and 9 fixture shares the `FreeBirth Samples` folder beside the
+Each schema 6 to 10 fixture shares the `FreeBirth Samples` folder beside the
 documents. Its five small 8 kHz original WAVs have content-derived numeric names
 and are referenced by the fixture's `assetReferences`. The expected files for
 schemas 1-5 naturally use schema 5, schema 6 uses schema 6, schema 7 and
-`schema7-rc1` use schema 7, schema 8 uses schema 8, and schema 9 uses schema 9.
+`schema7-rc1` use schema 7, schema 8 uses schema 8, schema 9 uses schema 9 and schema 10 uses schema 10.
 
 The tests compare the loaded project with the loaded expected file and compare
 the re-saved bytes after normalising `appVersion`. Do not regenerate these
