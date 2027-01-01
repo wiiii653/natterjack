@@ -2,6 +2,8 @@
 #include <memory>
 #include <doctest/doctest.h>
 #include <cmath>
+#include <set>
+#include <utility>
 
 using namespace fb;
 
@@ -123,6 +125,50 @@ TEST_CASE("MIDI learn is channel specific and song history restores mixer, bindi
     CHECK(e.timeline.read() == s);
     CHECK(e.effects.values[fx::bass].load() == -12);
     CHECK(e.tracks[1].pan.load() == 100);
+}
+
+TEST_CASE("Every MIDI target has one place, keeps its old number and covers its whole range") {
+    std::set<std::pair<int, int>> places;
+    for (int target = 0; target < midi::Mapping::targets; ++target) {
+        CAPTURE(target);
+        const auto at = targets::place(target);
+        CHECK(places.insert({at.track, at.param}).second);
+        if (at.track < 0) {
+            CHECK(target == 8 + at.param); // saved in projects since schema 3
+            continue;
+        }
+        CHECK(targets::of(at.track, at.param) == target);
+        auto engine = std::make_unique<Engine>();
+        const auto& range = motion::ranges[size_t(at.param)];
+        Session::control(*engine, target, 0);
+        CHECK(MotionEditor::control(*engine, at.track, at.param) == range.low);
+        int last = range.low;
+        for (int value = 1; value < 128; ++value) {
+            Session::control(*engine, target, value);
+            const int now = MotionEditor::control(*engine, at.track, at.param);
+            CHECK(now >= last);
+            last = now;
+        }
+        CHECK(last == range.high);
+        for (int bad : {-1, 128}) Session::control(*engine, target, bad);
+        CHECK(MotionEditor::control(*engine, at.track, at.param) == range.high);
+        // Only this control moved.
+        const auto fresh = std::make_unique<Engine>();
+        for (int track = 0; track < 4; ++track)
+            for (int param = 0; param < motion::available(track); ++param)
+                if (track != at.track || param != at.param)
+                    CHECK(MotionEditor::control(*engine, track, param)
+                          == MotionEditor::control(*fresh, track, param));
+    }
+    for (int track = 0; track < 4; ++track) {
+        CHECK(targets::of(track, motion::gain) == track);
+        CHECK(targets::of(track, motion::pan) == 4 + track);
+    }
+    CHECK(targets::of(2, motion::cutoff) == -1);
+    CHECK(targets::of(4, motion::gain) == -1);
+    // Equal turns move the filter by equal ratios.
+    CHECK(targets::scaled(0, motion::cutoff, 64) == doctest::Approx(40 * std::pow(250.0, 64 / 127.0)).epsilon(0.002));
+    CHECK(targets::scaled(1, motion::decay, 64) == doctest::Approx(20 * std::pow(60.0, 64 / 127.0)).epsilon(0.005));
 }
 
 TEST_CASE("scene packing round trips every clip value with extreme bars, duration and carry") {

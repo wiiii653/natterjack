@@ -142,22 +142,25 @@ TimelineView::TimelineView(Panel& parent) : panel(parent), engine(parent.engine(
         engine.midiIn.arm(arm);
     };
     combo(destinations, 101, 385, 241, "Map a MIDI controller to this parameter");
-    for (int i = 0; i < 8; ++i)
-        destinations.addItem(String(tracks[i % 4]) + (i < 4 ? " gain" : " pan"), i + 1);
-    for (int i = 0; i < fx::count; ++i) destinations.addItem(String("FX   /   ") + fx::ranges[i].name, i + 9);
+    for (int t = 0; t < 4; ++t) {
+        PopupMenu menu;
+        for (int param = 0; param < motion::available(t); ++param)
+            menu.addItem(targets::of(t, param) + 1,
+                         ui::trackName(t) + " " + String(motion::ranges[size_t(param)].name).toLowerCase());
+        destinations.getRootMenu()->addSubMenu(ui::trackName(t), menu);
+    }
+    PopupMenu effectMenu;
+    for (int i = 0; i < fx::count; ++i) effectMenu.addItem(i + 9, String("FX   /   ") + fx::ranges[i].name);
+    destinations.getRootMenu()->addSubMenu("Effects", effectMenu);
     destinations.setSelectedId(1, dontSendNotification);
-    destinations.onChange = [this] { learning = false; showMapping(); };
+    destinations.onChange = [this] { learnFor(-1); };
     button(learn, 347, 384, 86, violet, "Learn the next controller and channel from the input port.");
     learn.onClick = [this] {
-        engine.midiIn.lastKey();
-        learning = !learning;
-        showMapping();
+        learnFor(learnTarget < 0 ? destination() : -1);
     };
     button(unbind, 436, 384, 74, amber, "Remove this mapping.");
     unbind.onClick = [this] {
-        learning = false;
-        engine.mapping.bind(destination(), -1);
-        refresh();
+        unassign(destination());
     };
     button(splitButton,735,346,165,violet,"Choose a second MIDI output and assign tracks and clock while stopped");
     splitButton.onClick = [this] { showSplit(); };
@@ -370,9 +373,26 @@ void TimelineView::edit(int column, int row, bool reverse) {
     refresh();
 }
 
+void TimelineView::learnFor(int target) {
+    engine.midiIn.lastKey(); // forget what moved before
+    learnTarget = target;
+    showMapping();
+}
+
+void TimelineView::unassign(int target) {
+    learnTarget = -1;
+    engine.mapping.bind(target, -1);
+    refresh();
+}
+
+String TimelineView::controller(int key) {
+    return key < 0 ? String() : "CC " + String(key % 128) + " ch " + String(key / 128 + 1);
+}
+
 void TimelineView::showMapping() {
-    learn.setToggleState(learning, dontSendNotification);
-    learn.setButtonText(learning ? "Cancel" : "Learn");
+    const bool waiting = learnTarget >= 0;
+    learn.setToggleState(waiting, dontSendNotification);
+    learn.setButtonText(waiting ? "Cancel" : "Learn");
     learn.setEnabled(input != nullptr);
     unbind.setEnabled(engine.mapping.keys[destination()] >= 0);
     repaint();
@@ -382,7 +402,7 @@ void TimelineView::reset() {
     disconnectOutput();
     selected = 0;
     rangeStart = 0;
-    learning = false;
+    learnTarget = -1;
     idle = 0;
     engine.midiIn.clear();
     changes.reset(engine);
@@ -481,10 +501,7 @@ void TimelineView::history(bool forward) {
 }
 
 void TimelineView::visibilityChanged() {
-    if (!isVisible() && learning) {
-        learning = false;
-        showMapping();
-    }
+    if (!isVisible() && learnTarget >= 0) learnFor(-1);
 }
 
 bool TimelineView::canRoute() const {
@@ -593,7 +610,7 @@ void TimelineView::connect() {
     engine.player.cancel();
     if (engine.midiIn.external()) engine.stop();
     engine.midiIn.clear();
-    learning = false;
+    learnTarget = -1;
     const int index = ports.getSelectedId() - 2;
     if (index >= 0 && index < devices.size()) {
         input = MidiInput::openDevice(devices[index].identifier, this);
@@ -662,26 +679,26 @@ void TimelineView::poll() {
             panel.announce("MIDI input disconnected");
         }
     }
-    if (input) {
-        auto& in = engine.midiIn;
-        const int key = in.lastKey();
-        if (learning && key >= 0) {
-            engine.mapping.bind(destination(), key);
-            learning = false;
-            showMapping();
-        }
-        bool moved = false;
-        for (int i = 0; i < midi::Mapping::targets; ++i) {
-            const int value = in.take(engine.mapping.keys[i]);
-            if (value >= 0) {
-                Session::control(engine, i, value);
-                moved = true;
-            }
-        }
-        if (moved) {
-            applyControls();
-            idle = 8;
-        }
+    auto& in = engine.midiIn;
+    if (const int key = in.lastKey(); learnTarget >= 0 && key >= 0) {
+        engine.mapping.bind(learnTarget, key);
+        const auto at = targets::place(learnTarget);
+        panel.announce(controller(key) + " moves " + (at.track < 0
+            ? String("effect ") + fx::ranges[size_t(at.param)].name
+            : ui::trackName(at.track) + " " + motion::ranges[size_t(at.param)].name));
+        learnTarget = -1;
+        showMapping();
+    }
+    bool moved = false;
+    for (int i = 0; i < midi::Mapping::targets; ++i) {
+        const int value = in.take(engine.mapping.keys[size_t(i)]);
+        if (value < 0) continue;
+        Session::control(engine, i, value);
+        moved = true;
+    }
+    if (moved) {
+        applyControls();
+        idle = 8;
     }
     if (idle) --idle;
     if (!idle && !ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown()) changes.record(engine);
@@ -759,7 +776,7 @@ void TimelineView::paint(Graphics& g) {
           : bpm ? "External   /   " + String(bpm) + " BPM" : String("Waiting for clock"),
           574, 346, 156, state.enabled ? amber : output.connected() ? mint : dim);
     const int key = engine.mapping.keys[destination()];
-    label(learning ? "Move a MIDI controller..." : key < 0 ? String("Unassigned")
+    label(learnTarget >= 0 ? "Move a MIDI controller..." : key < 0 ? String("Unassigned")
           : "Channel " + String(key / 128 + 1) + "    /    CC " + String(key % 128),
           528, 384, 203, key < 0 ? dim : violet);
     const auto secondOffset = output.split().offsetMs;

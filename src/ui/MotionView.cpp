@@ -246,6 +246,16 @@ MotionView::MotionView(Panel& parent)
     button(redo, 440, 72, ui::mint, "Redo motion", "Redo a motion edit (Ctrl/Cmd + Shift + Z).");
     button(clearLane, 528, 104, ui::mint, "Clear lane", "Remove the shown control's motion from this pattern.");
     button(clearAll, 636, 92, ui::mint, "Clear all motion", "Remove all motion from this pattern. Notes stay.");
+    button(learn, 738, 88, ui::violet, "Learn MIDI controller", "");
+    learn.onClick = [this] {
+        auto& midi = panel.timelinePanel();
+        const int target = targets::of(panel.trackIndex(), param);
+        if (midi.learning() >= 0) midi.learnFor(-1);
+        else if (engine.mapping.keys[size_t(target)] >= 0) midi.unassign(target);
+        else if (midi.inputOpen()) midi.learnFor(target);
+        else panel.showError("Choose a MIDI input first: press T and select it under MIDI in.");
+        sync();
+    };
     button(back, 836, 68, ui::amber, "Motion Back", "Return to the step editor (Esc or O).");
     undo.onClick = [this] { history(false); };
     redo.onClick = [this] { history(true); };
@@ -299,9 +309,17 @@ void MotionView::showParam(int next) {
     sync();
 }
 
+void MotionView::stopLearning() {
+    if (panel.timelinePanel().learning() >= 0) panel.timelinePanel().learnFor(-1);
+}
+
 void MotionView::sync() {
     const int track = panel.trackIndex();
     if (param >= motion::available(track)) param = motion::gain;
+    // A waiting Learn follows the control on screen.
+    if (isVisible() && panel.timelinePanel().learning() >= 0
+        && panel.timelinePanel().learning() != targets::of(track, param))
+        panel.timelinePanel().learnFor(targets::of(track, param));
     for (int p = 0; p < motion::count; ++p) {
         const bool visible = p < motion::available(track);
         auto& name = names[size_t(p)];
@@ -347,6 +365,17 @@ void MotionView::poll() {
     redo.setEnabled(editor.canRedo());
     clearLane.setEnabled((moves.used >> param & 1u) != 0);
     clearAll.setEnabled(moves.used != 0);
+    const bool learning = panel.timelinePanel().learning() >= 0;
+    const int key = engine.mapping.keys[size_t(targets::of(track, param))];
+    const auto text = learning ? "Cancel" : key >= 0 ? "Clear CC" : "Learn";
+    if (learn.getButtonText() != text || learn.getTooltip().isEmpty()) {
+        learn.setButtonText(text);
+        learn.setTitle(learning ? "Cancel MIDI learn" : key >= 0 ? "Clear MIDI controller" : "Learn MIDI controller");
+        learn.setToggleState(learning, dontSendNotification);
+        learn.setTooltip(learning ? "Stop waiting for a MIDI controller."
+            : key >= 0 ? "Stop this MIDI controller from moving the shown control."
+                       : "Move a knob on your MIDI controller to assign it to the shown control.");
+    }
     updateHint();
 }
 
@@ -365,17 +394,20 @@ void MotionView::updateHint() {
     const int track = panel.trackIndex();
     const int slot = engine.tracks[size_t(track)].selected(), step = lane.cursor();
     const int value = editor.get(track, slot, param, step);
+    const int key = engine.mapping.keys[size_t(targets::of(track, param))];
     const auto text = "Pattern " + String(Pattern::label(slot)) + "   /   Step " + String(step + 1) + "   /   "
         + motion::ranges[size_t(param)].name + "   "
         + (value == motion::off ? "knob, " + motionText(param, MotionEditor::control(engine, track, param))
-                                : motionText(param, value));
+                                : motionText(param, value))
+        + (key < 0 ? String() : "   /   " + TimelineView::controller(key));
     String now;
-    if (editor.recording())
+    if (panel.timelinePanel().learning() >= 0) now = "Move a MIDI controller...";
+    else if (editor.recording())
         now = editor.touching() ? "Recording"
             : editor.ready() ? "Armed. Move a control."
             : engine.timeline.read().enabled ? "Switch to Pattern mode to record."
             : engine.playing() ? "Wait for the count-in." : "Armed. Press Play.";
-    const bool idle = !editor.touching();
+    const bool idle = !editor.touching() && panel.timelinePanel().learning() < 0;
     if (text == readout && now == status && idle == waiting) return;
     readout = text;
     status = now;
@@ -408,7 +440,10 @@ void Panel::showMotion(bool visible) {
         startView(*motionView);
     }
     coverEditor(visible);
-    if (!visible) endView(*motionView, trackControlsUi->motionOpener());
+    if (!visible) {
+        motionView->stopLearning();
+        endView(*motionView, trackControlsUi->motionOpener());
+    }
     motionView->setVisible(visible);
     if (visible) {
         motionView->sync();

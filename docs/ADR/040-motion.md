@@ -34,7 +34,7 @@ A preset, an undone mixer change or an opened project moves controls without any
 
 ## Saving it
 
-Motion needs project schema 10. A project without motion still saves the lowest schema that fits, with the same bytes as before. See the [project format](../PROJECT_SCHEMA.md#schema-10--motion).
+Motion needs project schema 10. A project without motion or extended MIDI assignments still saves the lowest schema that fits, with the same bytes as before. See the [project format](../PROJECT_SCHEMA.md#schema-10--motion-and-midi-controllers).
 
 ## Alternatives
 

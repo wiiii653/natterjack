@@ -1,6 +1,7 @@
 #include "Project.h"
 #include "AtomicFile.h"
 #include "Migrate.h"
+#include "sequencer/Targets.h"
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -88,6 +89,11 @@ bool usesMotion(const Project& p) {
         for (const auto& bank : track.banks)
             if (!bank.motion.empty()) return true;
     return false;
+}
+
+bool usesSoundControllers(const Project& p) {
+    const auto first = p.mapping.keys.begin() + midi::Mapping::saved;
+    return std::any_of(first, p.mapping.keys.end(), [](int key) { return key != -1; });
 }
 
 bool hasReferences(const Project& p) {
@@ -365,16 +371,53 @@ std::vector<MotionLane> readMotion(const Json& data, int track) {
     return motionLanes(slot);
 }
 
+// One object per track with the assigned controls only.
+void appendSoundControllers(std::string& out, const midi::Mapping& mapping) {
+    out += "\"midiCCSound\":[";
+    for (int track = 0; track < 4; ++track) {
+        if (track) out.push_back(',');
+        out.push_back('{');
+        bool first = true;
+        for (int param = motion::delaySend; param < motion::available(track); ++param) {
+            const int key = mapping.keys[size_t(targets::of(track, param))];
+            if (key == -1) continue;
+            if (!first) out.push_back(',');
+            first = false;
+            appendKey(out, motion::ranges[size_t(param)].key);
+            appendNumber(out, key);
+        }
+        out.push_back('}');
+    }
+    out.push_back(']');
+}
+
+void readSoundControllers(const Json& data, midi::Mapping& mapping, std::set<int>& used) {
+    arraySize(data, 4);
+    for (int track = 0; track < 4; ++track) {
+        const auto& controls = data[size_t(track)];
+        check(controls.is_object(), "Invalid MIDI assignment.");
+        for (const auto& [name, stored] : controls.items()) {
+            int param = motion::delaySend;
+            while (param < motion::available(track) && name != motion::ranges[size_t(param)].key) ++param;
+            check(param < motion::available(track), "Invalid MIDI control.");
+            const int key = number(stored, 0, 2047);
+            check(used.insert(key).second, "Duplicate MIDI assignment.");
+            mapping.keys[size_t(targets::of(track, param))] = key;
+        }
+    }
+}
+
 std::string encode(const Project& p) {
-    const bool motionData = usesMotion(p);
+    const bool controllers = usesSoundControllers(p);
+    const bool schema10 = usesMotion(p) || controllers;
     const bool crunchData = usesCrunch(p);
     const bool chipData = usesChip(p);
     const bool schema9 = crunchData || chipData;
     const bool sendData = usesSends(p);
     const bool pages = usesPatternPages(p) || usesSongExtension(p) || usesNewLocks(p)
-                       || sendData || schema9 || motionData;
+                       || sendData || schema9 || schema10;
     const bool expanded = p.tracks[0].voicing || p.tracks[1].voicing;
-    const int schema = motionData ? 10 : schema9 ? 9 : pages ? 8 : expanded ? 7 : hasReferences(p) ? 6 : 5;
+    const int schema = schema10 ? 10 : schema9 ? 9 : pages ? 8 : expanded ? 7 : hasReferences(p) ? 6 : 5;
     std::string out;
     out.reserve(128 * 1024);
     out.push_back('{');
@@ -446,7 +489,13 @@ std::string encode(const Project& p) {
         }
         out.push_back(']');
     }
-    out += "},\"midiCC\":"; appendIntList(out, p.mapping.keys); out.push_back(',');
+    std::array<int, midi::Mapping::saved> keys{};
+    std::copy_n(p.mapping.keys.begin(), keys.size(), keys.begin());
+    out += "},\"midiCC\":"; appendIntList(out, keys); out.push_back(',');
+    if (controllers) {
+        appendSoundControllers(out, p.mapping);
+        out.push_back(',');
+    }
     appendKey(out, "mixer");
     out += "{\"masterDb\":"; appendNumber(out, p.master);
     out += ",\"mute\":"; appendBool(out, p.mute);
@@ -583,13 +632,14 @@ Project decode(Json document) {
             scene.clips[k] = number(data.at("clips")[k], -1, Pattern::slots - 1);
     }
     const auto& cc = j.at("midiCC");
-    arraySize(cc, midi::Mapping::targets);
+    arraySize(cc, midi::Mapping::saved);
     std::set<int> used;
-    for (int i = 0; i < midi::Mapping::targets; ++i) {
+    for (int i = 0; i < midi::Mapping::saved; ++i) {
         const auto key = number(cc[i], -1, 2047);
         check(key == -1 || used.insert(key).second, "Duplicate MIDI assignment.");
         p.mapping.keys[i] = key;
     }
+    if (j.contains("midiCCSound")) readSoundControllers(j.at("midiCCSound"), p.mapping, used);
     p.swing = number(j.at("transport").at("swing"), 50, 75);
     p.seed = number(j.at("transport").at("seed"), 1, 99999);
     const auto& settings = j.at("effects");

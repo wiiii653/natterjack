@@ -6,7 +6,8 @@
 
 namespace fb::midi {
 struct Mapping {
-    static constexpr int targets = 16;
+    // Every project version saves the first 16. See sequencer/Targets.h.
+    static constexpr int saved = 16, targets = 54;
     std::array<int, targets> keys{};
     Mapping() { keys.fill(-1); }
     void bind(int target, int key) noexcept {

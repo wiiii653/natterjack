@@ -52,6 +52,7 @@
 "bus"
 "voices"
 "midiCC"
+"midiCCSound"
 "routing"
 "stereo"
 "null"

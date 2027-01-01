@@ -129,7 +129,7 @@ Do this on a computer where FreeBirth was used before. Close FreeBirth first.
 Use a copy of a song. 1.2 cannot open a project with recorded motion.
 
 - [ ] Start a pattern on Acid A, press **Shift + O** and sweep **Cutoff** slowly for one round. Press **Shift + O** again. The sweep repeats by itself, without clicks or jumps at the pattern end.
-- [ ] Do the same with **Gain** and **Pan** in the mixer on a drum track, and with **Crunch** mix in the Chip view. If you have a MIDI controller, assign it to a gain in Song and record with it.
+- [ ] Do the same with **Gain** and **Pan** in the mixer on a drum track, and with **Crunch** mix in the Chip view. If you have a MIDI controller, choose it under **MIDI in** in Song, show **Cutoff** in the Motion view, click **Learn**, move a knob and record with it.
 - [ ] Press **O**. Redraw some steps with the mouse, clear some with the right button, and undo. You hear each change at once.
 - [ ] Launch another pattern in **Live** and come back. The movement belongs to its pattern. Copy the pattern to a free one: the movement comes along.
 - [ ] Save, close, reopen and export a WAV and stems. Both sound like the app.

@@ -315,3 +315,89 @@ TEST_CASE("Copy, paste, double, new and reopen carry motion with its pattern") {
     CHECK_FALSE(moves.recording()); // a project never opens recording
     CHECK_FALSE(moves.canUndo());
 }
+
+TEST_CASE("A MIDI controller is assigned in the Motion view, moves the control and records it") {
+    Window w;
+    auto& view = w.open();
+    auto& midi = w->timelinePanel();
+    auto& engine = w->engine();
+    auto* learn = textButton(view, "Learn");
+    REQUIRE(learn != nullptr);
+    CHECK(learn->getTooltip().isNotEmpty());
+    view.showParam(motion::cutoff);
+    click(*learn); // no input is open in this test, so nothing starts waiting
+    CHECK(midi.learning() == -1);
+
+    midi.learnFor(targets::of(0, motion::cutoff));
+    w->pollUi();
+    CHECK(learn->getButtonText() == "Cancel");
+    // Choosing another control or track moves the waiting assignment with it.
+    view.showParam(motion::crunchMix);
+    CHECK(midi.learning() == targets::of(0, motion::crunchMix));
+    w->selectTrack(2);
+    CHECK(midi.learning() == targets::of(2, motion::crunchMix));
+    w->selectTrack(0);
+    view.showParam(motion::cutoff);
+    engine.midiIn.receive(0xb2, 74, 127); // channel 3
+    w->pollUi();
+    CHECK(midi.learning() == -1);
+    CHECK(engine.mapping.keys[size_t(targets::of(0, motion::cutoff))] == 2 * 128 + 74);
+    CHECK(int(engine.bass[0].synth.read()[acid::cutoff]) == 10000);
+    w->pollUi();
+    CHECK(learn->getButtonText() == "Clear CC");
+    CHECK(learn->getTitle() == "Clear MIDI controller");
+    CHECK(TimelineView::controller(2 * 128 + 74) == "CC 74 ch 3");
+
+    // The knob in the step editor follows, and Undo in Song view takes it back.
+    w->showMotion(false);
+    auto* knob = find<juce::Slider>(w->synthVoice(), "Cutoff");
+    engine.midiIn.receive(0xb2, 74, 0);
+    w->pollUi();
+    CHECK(knob->getValue() == 40);
+
+    // The same knob is recorded as motion.
+    w->recordMotion(true);
+    engine.prepare(48000);
+    engine.play();
+    std::vector<float> leftBuffer(1600), rightBuffer(1600);
+    float* planes[]{leftBuffer.data(), rightBuffer.data()};
+    for (int i = 0; i < 20; ++i) {
+        engine.midiIn.receive(0xb2, 74, 60 + i);
+        for (int at = 0; at < 1600; at += 400) {
+            float* part[]{planes[0] + at, planes[1] + at};
+            engine.render(part, 2, 400);
+        }
+        w->pollUi();
+    }
+    engine.stop();
+    w->recordMotion(false);
+    const auto& moves = w->motionEditor().slot(0, 0);
+    CHECK((moves.used >> motion::cutoff & 1u) != 0);
+
+    w->showMotion(true);
+    CHECK(view.shownParam() == motion::cutoff);
+    click(*learn); // Clear CC
+    CHECK(engine.mapping.keys[size_t(targets::of(0, motion::cutoff))] == -1);
+    CHECK(learn->getButtonText() == "Learn");
+    midi.learnFor(targets::of(0, motion::cutoff));
+    w->showMotion(false);
+    CHECK(midi.learning() == -1);
+}
+
+TEST_CASE("Song view lists every control that a MIDI controller can move") {
+    Window w;
+    w.press('t');
+    auto* list = findVisible<juce::ComboBox>(*w.panel, "Map a MIDI controller to this parameter");
+    if (!list) list = findVisible<juce::ComboBox>(*w.panel, "MIDI mapping target");
+    REQUIRE(list != nullptr);
+    CHECK(list->getNumItems() == midi::Mapping::targets);
+    std::set<juce::String> names;
+    for (int i = 0; i < midi::Mapping::targets; ++i) {
+        list->setSelectedId(i + 1, juce::dontSendNotification);
+        CHECK(list->getText().isNotEmpty());
+        names.insert(list->getText());
+    }
+    CHECK(int(names.size()) == midi::Mapping::targets);
+    list->setSelectedId(targets::of(1, motion::envMod) + 1, juce::dontSendNotification);
+    CHECK(list->getText() == "Acid B env mod");
+}

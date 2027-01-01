@@ -21,6 +21,13 @@ public:
     void refresh();
     void changeRange(int delta);
     juce::Component& anchor() { return mode; }
+    // The control that takes the next MIDI controller to move, or -1. The Motion
+    // view assigns through this as well, so a session has one list and one undo.
+    int learning() const { return learnTarget; }
+    void learnFor(int target);
+    void unassign(int target);
+    bool inputOpen() const { return input != nullptr; }
+    static juce::String controller(int key);
     void visibilityChanged() override;
 private:
     void handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage&) override;
@@ -84,7 +91,8 @@ private:
     int checkOutput = 0;
     int checkPort = 0;
     int position = -1, bar = 0, idle = 0;
-    bool learning = false, scanned = false;
+    int learnTarget = -1;
+    bool scanned = false;
     int patternBars = 4;
 };
 }

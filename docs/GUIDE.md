@@ -121,7 +121,7 @@ Motion remembers how you turn a knob while the pattern plays and repeats it ever
 2. Turn **Cutoff**, or any other control below. Each step that plays takes the value of the knob. Release the mouse to stop writing. For keyboard or MIDI changes, recording continues for about a third of a second after the last change. Go round again to replace what you do not like.
 3. Press **Shift + O** again to stop. Steps with a recorded value ignore the knob now. An amber dot beside a control marks this.
 
-Gain, Pan, both sends and the Crunch controls can move on every track. The synths add Cutoff, Resonance, Env mod, Decay and Accent. A MIDI controller assigned in Song records in the same way.
+Gain, Pan, both sends and the Crunch controls can move on every track. The synths add Cutoff, Resonance, Env mod, Decay and Accent. A MIDI controller records in the same way: show a control, click **Learn** and move a knob on the controller. **Clear CC** removes the assignment. Choose the MIDI input in Song first.
 
 Press **O** to see and change the movement. Click a control's name to show its steps. Draw with the mouse and drag with the right button to clear steps. On the keyboard, Left and Right choose a step, Up and Down change it, **Enter** takes the knob's value and **Delete** clears it. A thin line shows the knob on the empty steps. **Undo** and **Redo** here cover motion only; one recorded movement is one step.
 
@@ -135,7 +135,7 @@ The mixer panel on the right shows each track's stereo meter and its **M** and *
 
 Each track has a Delay send and a Reverb send from 0% to 100%, default 0%. Sends are post-fader: they follow track gain, pan, mute and solo. They feed a shared stereo delay and reverb separate from the master rack. The send delay follows **Time** and **Feedback**, and the send reverb follows **Decay**, including Feedback and Decay automation. The master **Delay** and **Reverb** amount knobs and the held **Echo** and **Reverb** gestures affect only the master rack, not the sends. There is no separate return level.
 
-The send returns join the mix before the master rack, so master EQ, drive, distortion, chorus, compression and master tanh apply to them. **Bypass** switches off the master rack only; the sends stay audible. Turning a send down stops new input and lets its echoes ring out. Restarting clears both send effects. While **Mixer** is shown, a small lilac dot on the button marks any send above zero and its tooltip explains the dot. Send changes are part of the shared song and mixer undo, mark the project changed, and **New** resets them to zero. Sends have no MIDI mapping or step lock; [motion](#record-knob-movement) can move them.
+The send returns join the mix before the master rack, so master EQ, drive, distortion, chorus, compression and master tanh apply to them. **Bypass** switches off the master rack only; the sends stay audible. Turning a send down stops new input and lets its echoes ring out. Restarting clears both send effects. While **Mixer** is shown, a small lilac dot on the button marks any send above zero and its tooltip explains the dot. Send changes are part of the shared song and mixer undo, mark the project changed, and **New** resets them to zero. Sends have no step lock; a MIDI controller can move them and [motion](#record-knob-movement) can move them.
 
 ## Automate the mix
 

@@ -46,7 +46,7 @@ Json defaultAutomation() {
 
 Json defaultMidiCC() {
     Json keys = Json::array();
-    for (int i = 0; i < midi::Mapping::targets; ++i) keys.push_back(-1);
+    for (int i = 0; i < midi::Mapping::saved; ++i) keys.push_back(-1);
     return keys;
 }
 
@@ -269,14 +269,16 @@ Json migrateV8toV9(Json document) {
     return document;
 }
 
-// Version 9 projects have no motion. Schema 10 keeps every other schema 9 rule,
-// so this step only removes later motion keys that schema 9 ignored.
+// Version 9 projects have no motion and assign MIDI controllers to gains, pans
+// and effects only. Schema 10 keeps every other schema 9 rule, so this step only
+// removes later keys that schema 9 ignored.
 Json migrateV9toV10(Json document) {
     if (document.contains("patterns") && document["patterns"].is_array())
         for (auto& pattern : document["patterns"])
             if (pattern.is_object() && pattern.contains("banks") && pattern["banks"].is_array())
                 for (auto& bank : pattern["banks"])
                     if (bank.is_object()) bank.erase("motion");
+    document.erase("midiCCSound");
     document["schemaVersion"] = 10;
     return document;
 }

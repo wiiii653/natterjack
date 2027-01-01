@@ -1,5 +1,6 @@
 #pragma once
 #include "audio/Engine.h"
+#include "sequencer/Targets.h"
 #include <array>
 #include <deque>
 
@@ -70,14 +71,7 @@ struct Session {
         e.effects.bypass.store(bypass);
     }
     static void control(Engine& e, int i, int value) {
-        auto scale = [value](int lo, int hi) { return lo + ((hi - lo) * value + 63) / 127; };
-        if (i < 0 || i >= midi::Mapping::targets || value < 0 || value > 127) return;
-        if (i < 4) e.tracks[i].gain.store(scale(-60, 6));
-        else if (i < 8) e.tracks[i - 4].pan.store(scale(-100, 100));
-        else {
-            auto r = fx::ranges[i - 8];
-            e.effects.values[i - 8].store(scale(r.low, r.high));
-        }
+        targets::apply(e, i, value);
     }
 };
 
