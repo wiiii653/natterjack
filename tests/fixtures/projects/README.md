@@ -29,9 +29,9 @@ assigned original short generated WAVs where the version supports samples, and
 called that release's `Project::save`. The schema 8 fixture was made the same
 way against this branch before the decoder changed. The schema 9 fixtures were
 written by the E1 and E2 encoders. Schema 9 is frozen since 1.2.0, so do not
-regenerate them. Schema 10 stays open until 1.3 is published; until then its
-fixture may be written again when the format gains a field. The temporary worktrees and
-build trees were removed after generation.
+regenerate them. Schema 10 is frozen with 1.3.0. Keep its original F1 fixture,
+including the development version in its `appVersion` field. The temporary
+worktrees and build trees were removed after generation.
 
 Each schema 6 to 10 fixture shares the `FreeBirth Samples` folder beside the
 documents. Its five small 8 kHz original WAVs have content-derived numeric names
