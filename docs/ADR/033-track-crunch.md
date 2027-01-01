@@ -111,9 +111,9 @@ wherever the voices reset on restart and in `prepare()`/`resetTracks()`, so
 renders are independent of block size and previous audio. `ringOut()` keeps
 Crunch running with the rest of the track path.
 
-## Fixed in 1.2.1
+## Fixed in 1.3.0
 
-`Engine::prepare()` did not call `Crunch::prepare()` until 1.2.1, so 1.2.0 ran
+In 1.2.0, `Engine::prepare()` skipped `Crunch::prepare()`, so Crunch ran
 with every coefficient at 0. The output filter and both shelves stayed at zero
 and the 5 ms smoothing never moved. With the filter on, the wet signal was
 silence; with it off, only level steps, rate, push and high were heard, and

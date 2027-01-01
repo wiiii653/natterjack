@@ -139,14 +139,14 @@ Status: E1 is merged into `develop/1.2` in [PR #25](https://github.com/wiiii653/
 
 ### Phase F: Motion (1.3)
 
-Phase F adds per-pattern recording and editing of control movements. Each slice is its own pull request on top of the 1.2.1 fixes. The new fields need schema 10, which stays open until 1.3 is published.
+Phase F adds per-pattern recording and editing of control movements. The new fields use schema 10, frozen with 1.3.0.
 
 | ID | Change | Acceptance |
 | --- | --- | --- |
 | F1 | **Motion**: record or draw the movement of 14 controls into each pattern, with its own view, undo and playback on the exact step. See [ADR 040](ADR/040-motion.md). | A constant movement renders byte for byte like the knob. Projects without motion keep their bytes and sound. Recording, copying, saving and exporting work in the real window. |
 | F2 | **MIDI control of the sound**: assign controllers to the synth filter, sends and Crunch as well, so a real knob can play and record them. See [ADR 041](ADR/041-midi-control.md). | Every control in Motion can be assigned, learned, saved and moved. Old projects keep their 16 assignments and bytes. |
 
-F1 is under review in [PR #36](https://github.com/wiiii653/natterjack/pull/36), based on the [1.2.1 fixes](https://github.com/wiiii653/natterjack/pull/35). F2 builds on F1 in `improve/f2-midi-control`. The two branches share schema 10. A physical MIDI controller check remains open.
+The [fixes for 1.2.0](https://github.com/wiiii653/natterjack/pull/35), [F1](https://github.com/wiiii653/natterjack/pull/36) and [F2](https://github.com/wiiii653/natterjack/pull/37) merged into `main` for 1.3.0. A physical MIDI controller check remains open.
 
 ### Later
 
@@ -154,7 +154,7 @@ FLAC export, a polyphonic synth (P2), VST3/CLAP plugins (check the JUCE AGPL ter
 
 ## Recommended next task
 
-Phases A to E are built, and Natterjack 1.2.0 was [published](https://github.com/wiiii653/natterjack/releases/tag/1.2.0) on 2026-12-20. Still open:
+Phases A to F are built, and Natterjack 1.2.0 was [published](https://github.com/wiiii653/natterjack/releases/tag/1.2.0) on 2026-12-20. Still open:
 
-1. The owner tests 1.2.0 by hand with the [checklist](HANDS_ON_TEST.md). Fixes go into 1.2.1.
+1. Test 1.3.0 by hand with the [checklist](HANDS_ON_TEST.md).
 2. The owner has the name Natterjack searched as a trademark. Nobody has done this yet.

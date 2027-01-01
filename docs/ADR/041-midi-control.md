@@ -6,7 +6,7 @@ A MIDI controller could move 16 controls: four gains, four pans and eight master
 
 `midi::Mapping` is still one flat list with a key for each control. The first 16 places keep their meaning, because every project since schema 3 stores them as the `midiCC` array. The new places follow, track by track. [Targets.h](../../src/sequencer/Targets.h) translates between a place, its track and its control, and both directions are checked against each other in a test.
 
-In a project the new assignments are stored by name in `midiCCSound`, not by number. A control added later then needs no new schema rule and cannot shift the others. The field is written only when it is needed, so all other projects keep their bytes. It belongs to schema 10, which stays open until 1.3 is published. See the [project format](../PROJECT_SCHEMA.md#schema-10--motion-and-midi-controllers).
+In a project the new assignments are stored by name in `midiCCSound`, not by number. A control added later then needs no new schema rule and cannot shift the others. The field is written only when it is needed, so all other projects keep their bytes. It belongs to schema 10, frozen with 1.3.0. See the [project format](../PROJECT_SCHEMA.md#schema-10--motion-and-midi-controllers).
 
 ## Scaling
 

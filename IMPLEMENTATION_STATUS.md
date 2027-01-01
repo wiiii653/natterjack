@@ -1,12 +1,12 @@
-# Natterjack 1.3.0-dev
+# Natterjack 1.3.0
 
 ## Implemented
 
-- F2 lets MIDI controllers move all 14 Motion controls, in development on `improve/f2-midi-control`. `src/sequencer/Targets.h` maps 54 targets to tracks and controls; the first 16 keep their numbers and the `midiCC` field. The Motion view gets **Learn** and **Clear CC**, and **Map to** in Song lists every control by track. New assignments are saved by name in the schema 10 field `midiCCSound`. The step editor's knobs and the mixer follow a controller. See [ADR 041](docs/ADR/041-midi-control.md).
+- F2 lets MIDI controllers move all 14 Motion controls (PR #37). `src/sequencer/Targets.h` maps 54 targets to tracks and controls; the first 16 keep their numbers and the `midiCC` field. The Motion view gets **Learn** and **Clear CC**, and **Map to** in Song lists every control by track. New assignments are saved by name in the schema 10 field `midiCCSound`. The step editor's knobs and the mixer follow a controller. See [ADR 041](docs/ADR/041-midi-control.md).
 
-- F1 adds **Motion**, control movement stored with each pattern, in development on `improve/f1-motion`. `src/sequencer/Motion.h` defines the 14 controls, the per-pattern values and their publication; `TripleBuffer.h` hands whole versions to the audio thread; `MotionEditor.h` records by watching the controls, draws, copies and owns 128 undo steps. `Engine` applies a step's values on its first frame. The Motion view (**O**, recording with **Shift + O**) has a slider for each control and a graph of up to 64 steps for mouse and keyboard. Amber dots mark controls that motion overrides. Projects with motion use schema 10, which stays open until 1.3 is published. See [ADR 040](docs/ADR/040-motion.md).
+- F1 adds **Motion**, control movement stored with each pattern (PR #36). `src/sequencer/Motion.h` defines the 14 controls, the per-pattern values and their publication; `TripleBuffer.h` hands whole versions to the audio thread; `MotionEditor.h` records by watching the controls, draws, copies and owns 128 undo steps. `Engine` applies a step's values on its first frame. The Motion view (**O**, recording with **Shift + O**) has a slider for each control and a graph of up to 64 steps for mouse and keyboard. Amber dots mark controls that motion overrides. Projects with motion use schema 10, frozen with 1.3.0. See [ADR 040](docs/ADR/040-motion.md).
 
-- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). On X11 the window checks for modifier releases missed during a focus change ([ADR 038](docs/ADR/038-accessibility.md#lost-modifier-releases-on-x11)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
+- Fixes for 1.2.0 (PR #35), included in 1.3.0. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-130)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-130)). On X11 the window checks for modifier releases missed during a focus change ([ADR 038](docs/ADR/038-accessibility.md#lost-modifier-releases-on-x11)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 
 - Version 1.2.0, the first stable release, was published on 2026-12-20 from commit `94fb266`. Nobody has reported a hands-on test of it yet.
 
@@ -51,6 +51,8 @@
 - Updated the build, notices, documentation, screenshots and [Linux tests](tests/integration/midi-loopback.sh). The demo pack includes Glass Harbor, Velvet Circuit, kits, samples, WAV and MIDI exports and the eight [Stage setups](examples/Stage.fbroutes).
 
 ## Tested
+
+- 1.3.0 preparation on Ubuntu 26.04.1 x86-64 with GCC 15.2. The Release build with `NATTERJACK_WERROR=ON` passed `ctest --test-dir build -C Release --output-on-failure -j2` (4/4 programs, 321 engine and 62 UI cases). The previous demo pack matched its published digest and SSH signature. Rebuilding the two projects and kits with `packaging/demo_pack.py` produced byte-identical WAV and MIDI exports for both songs. All 20 guide images were retaken and inspected under Xvfb with a virtual audio sink and MIDI receivers. The Linux smoke test recorded Cutoff, drew Gain, reopened the schema 10 project and exported 384,000 stereo frames.
 
 - F2 on Ubuntu 26.04.1 x86-64, GCC Release with warnings as errors. `cmake --build build -j4` and `ctest --test-dir build --output-on-failure -j2` passed 4/4 (321 engine and 62 UI cases). All 62 UI cases also passed with DejaVu Sans and DejaVu Sans Bold. The Motion and virtual controller sections of the Linux smoke script ran under Xvfb with ALSA Pulse feeding a private null sink. Learn assigned CC 74 on channel 5 to Acid A Cutoff. The sweep moved the filter and recorded 16 steps. Reopening and saving again produced identical project bytes. The mouse pass reopened and exported a non-silent stereo WAV of 384,000 frames.
 
@@ -175,6 +177,8 @@ The [M20 release](https://github.com/wiiii653/natterjack/releases/tag/0.20.0) re
 
 ## Partial
 
+- The 1.3.0 checks here use Linux and virtual devices. The [hands-on checklist](docs/HANDS_ON_TEST.md) covers the remaining hardware, listening, accessibility and desktop checks.
+
 - MIDI Learn accepts absolute 7-bit CC values on a specific channel. Relative and 14-bit controllers are unsupported. The isolated virtual controller exercises the desktop workflow on Linux. A physical controller remains untested.
 
 - Motion records at the UI poll rate. It fills skipped steps within a loop but cannot recover a full revolution missed by the UI. Notes and motion have separate undo histories and may reach playback one block apart. Native accessibility and hardware listening remain unverified.
@@ -227,8 +231,6 @@ No new E2 blocker. Schema 8 is intentionally unsupported by versions before 1.1;
 
 ## Not started
 
-- The 1.3 release and schema 10 freeze.
-
-- The [hands-on test](docs/HANDS_ON_TEST.md) of 1.2.0 and a trademark search for Natterjack.
+- The [hands-on test](docs/HANDS_ON_TEST.md) of 1.3.0 and a trademark search for Natterjack.
 
 Phase B slices B1–B4 make up 1.1.0-beta.1. Phase C (C1–C4), Phase D (D1–D3), Phase E (E1–E3) and the rename make up 1.2 and are merged into `main` (PR #32). Schema 9 is frozen with 1.2.0. Other validation work includes physical loopback comparison across offsets and buffer sizes with the two cable paths swapped; streaming long samples remains future work.

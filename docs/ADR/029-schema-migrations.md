@@ -46,7 +46,7 @@ Do not regenerate fixtures or edit `.expected` files merely because `appVersion`
 
 Version 9 now exists: E1 added `migrateV8toV9`, keeps schema 8's published rules frozen by leaving unchanged validation to the schema 9 decoder, removes stray later `crunch` keys (tolerating wrong mixer-track container types for the decoder to reject), raises the supported range to 1–9 and puts the optional per-track `crunch` field in the single schema 9 decoder. Schema 9 is frozen since 1.2.0 was published on 2026-12-20; see [ADR 033](033-track-crunch.md).
 
-Version 10 exists since F1 and stays open until 1.3 is published. `migrateV9toV10` only removes stray `motion` keys from pattern banks, and the single decoder reads the new optional field. A project without motion is still written in the lowest older schema that fits, byte for byte as before; see [ADR 040](040-motion.md).
+Version 10 is frozen with 1.3.0. `migrateV9toV10` removes stray `motion` keys from pattern banks and `midiCCSound` from the project before the decoder reads these optional fields. Projects without motion or extended assignments still use the lowest older schema that fits. See [ADR 040](040-motion.md) and [ADR 041](041-midi-control.md).
 
 ## Alternatives considered
 
