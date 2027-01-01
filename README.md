@@ -27,7 +27,12 @@ Natterjack 1.2.0 is the first stable version; there was no 1.0.0. The [changelog
 
 [Download Natterjack 1.2.0](https://github.com/wiiii653/natterjack/releases/tag/1.2.0) for Windows x64, Linux x64 (Ubuntu 24.04 build) or macOS (Apple Silicon and Intel). Extract the archive and open the app. The downloads include the app, corresponding source and notices. No installer is needed. Earlier versions, up to [1.1.0-beta.1](https://github.com/wiiii653/natterjack/releases/tag/1.1.0-beta.1), are named FreeBirth and cannot open projects that use newer features.
 
-[Verify the SSH signatures](packaging/README.md) before opening. These are community builds without Windows Authenticode or Apple Developer ID notarization. Your OS may warn or block launch. The GitHub-generated source archives do not include executables.
+[Verify the SSH signatures](packaging/README.md) before opening. These are community builds without Windows Authenticode or Apple Developer ID notarization, so your system may block the first launch of a file you have already verified:
+
+- **Windows:** if "Windows protected your PC" appears, choose **More info**, then **Run anyway**.
+- **macOS:** try to open the app once, then choose **Open Anyway** in **System Settings → Privacy & Security**. See the [first launch notes](docs/RELEASE.md#first-launch-of-a-non-notarized-build).
+
+The GitHub-generated source archives do not include executables.
 
 [Listen to the demo](https://github.com/wiiii653/natterjack/releases/download/1.2.0/Natterjack-1.2.0-Demo.wav) · [Get both editable songs and kits](https://github.com/wiiii653/natterjack/releases/download/1.2.0/Natterjack-1.2.0-DemoPack.zip)
 
@@ -67,7 +72,7 @@ Press **C** to open the **Chip** view. Turn up **Crunch** mix on a track to hear
 
 **Export stems** in Song view creates a new `.stems` folder. Import all four stereo 32-bit float WAVs from time zero. Channel gain, pan, solos, mutes and per-track Crunch apply. Master gain, global mute, saturation and shared effects are excluded. Each file has a 5 ms fade at both ends. With **Tail** on, all four files share the longest tail length and shorter tails are padded with silence. Use **Export WAV** to capture the processed mix. Cancel either export from the sidebar, including during the tail; a cancelled export leaves an earlier destination file untouched. See [export quality](docs/ADR/024-export-quality.md).
 
-Natterjack 1.1 opens projects from 0.3 onward. Saves use the lowest schema that fits. A project with non-default Crunch or chip voice settings uses schema 9, which 1.1 (including 1.1.0-beta.1) cannot open. A project that uses a 1.1 feature (patterns on pages 2–4, more than 16 scenes, the new step locks or track sends) uses schema 8, which 1.0 cannot open. Otherwise, once you enable Poly, saves use schema 7, even after switching back to Mono. Other saves use schema 5 without custom samples and schema 6 with sample assignments; Pixel and other factory kit samples are collected as ordinary files. Use **Save as** to keep an editable copy for older versions. The app checkpoints unsaved changes about every three seconds. Following a crash it reopens the latest readable copy, stopped and untitled. Choose **Save as** to keep it. See [recovery details](docs/PROJECT_SCHEMA.md#saving-and-recovery).
+Natterjack 1.2 opens projects saved by any earlier version since 0.3. Saves use the lowest schema that fits. A project with non-default Crunch or chip voice settings uses schema 9, which 1.1.0-beta.1 and older versions cannot open. A project that uses a 1.1 feature (patterns on pages 2–4, more than 16 scenes, the new step locks or track sends) uses schema 8, which 1.0.0-rc.1 and older versions cannot open. Otherwise, once you enable Poly, saves use schema 7, even after switching back to Mono. Other saves use schema 5 without custom samples and schema 6 with sample assignments; Pixel and other factory kit samples are collected as ordinary files. Use **Save as** to keep an editable copy for older versions. The app checkpoints unsaved changes about every three seconds. Following a crash it reopens the latest readable copy, stopped and untitled. Choose **Save as** to keep it. See [recovery details](docs/PROJECT_SCHEMA.md#saving-and-recovery).
 
 See the [milestone status](IMPLEMENTATION_STATUS.md) for what has been tested.
 

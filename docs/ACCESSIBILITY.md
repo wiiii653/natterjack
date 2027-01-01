@@ -6,6 +6,6 @@ The order is Header, Transport, editor or the open view, step tools and Footer, 
 
 Natterjack exposes names, roles, values and states through JUCE 8.0.6 on Windows and macOS. This includes toggle and choice states, slider units, step and grid information, cursor moves, step edits made by key, and short notices for project and recording events. The meters and playhead do not announce changes during playback. JUCE 8.0.6 has no screen reader bridge on Linux. The Linux app says nothing to a screen reader.
 
-Tests check names, roles, values and states. Nobody has yet used the app with a screen reader. Native dialogs and how screen readers announce the controls still need manual checks. See the [hands-on checklist](HANDS_ON_TEST.md#keyboard-and-screen-reader-check).
+Tests check names, roles, values and states. Nobody has yet used the app with a screen reader. Native dialogs and how screen readers announce the controls still need manual checks. See the [hands-on checklist](HANDS_ON_TEST.md#9-keyboard-and-screen-reader-12).
 
 To report a problem, include your operating system, Natterjack version, window size or scaling, and the keys you pressed. If you used a screen reader, include its name and what it said. Review any device names before sharing diagnostics. [Report an issue](https://github.com/wiiii653/natterjack/issues).

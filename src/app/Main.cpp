@@ -1,4 +1,5 @@
 #include "ui/Panel.h"
+#include "ui/HeldModifiers.h"
 #include "project/Settings.h"
 
 namespace fb {
@@ -49,15 +50,20 @@ public:
         : DocumentWindow("Natterjack", Colour(0xff121417), allButtons), frame(new Frame(device)) {
         setUsingNativeTitleBar(true);
         setResizable(true, false);
-        setResizeLimits(ui::minimumWindowWidth, ui::minimumWindowHeight, 4096, 2400);
-        setContentOwned(frame, false);
         const auto& displays = Desktop::getInstance().getDisplays();
+        // The window can move to any display, so the smallest one sets the limit.
+        ui::Size smallest{ui::minimumWindowWidth, ui::minimumWindowHeight};
+        for (const auto& each : displays.displays) {
+            const auto fit = ui::smallestWindow(each.userArea.getWidth(), each.userArea.getHeight());
+            smallest = {jmin(smallest.width, fit.width), jmin(smallest.height, fit.height)};
+        }
+        setResizeLimits(smallest.width, smallest.height, 4096, 2400);
+        setContentOwned(frame, false);
         auto* display = displays.getPrimaryDisplay();
         const auto area = display ? display->userArea : Rectangle<int>{0, 0, 1260, 726};
-        const int fitWidth = jmax(ui::minimumWindowWidth, area.getWidth() - 12);
-        const int fitHeight = jmax(ui::minimumWindowHeight, area.getHeight() - 40);
-        const int startWidth = jmin(1260, fitWidth);
-        const int startHeight = jmin(726, fitHeight);
+        const auto fit = ui::largestWindow(area.getWidth(), area.getHeight());
+        const int startWidth = jmin(1260, fit.width);
+        const int startHeight = jmin(726, fit.height);
         setBounds(area.withSizeKeepingCentre(startWidth, startHeight));
         setVisible(true);
 #if JUCE_LINUX || JUCE_BSD
@@ -77,8 +83,8 @@ public:
         if (!display) display = displays.getPrimaryDisplay();
         if (!display) return;
         const auto area = display->userArea;
-        const int maxWidth = jmax(ui::minimumWindowWidth, area.getWidth() - 12);
-        const int maxHeight = jmax(ui::minimumWindowHeight, area.getHeight() - 40);
+        const auto fit = ui::largestWindow(area.getWidth(), area.getHeight());
+        const int maxWidth = fit.width, maxHeight = fit.height;
         const bool standardFits = maxWidth >= 1260 && maxHeight >= 726;
         int width = 1260, height = 726;
         if (direction != 0 || standardFits) {
@@ -92,6 +98,18 @@ public:
         height = jmin(height, maxHeight);
         setBounds(area.withSizeKeepingCentre(width, height));
     }
+#if JUCE_LINUX || JUCE_BSD
+    void modifierKeysChanged(const ModifierKeys& modifiers) override {
+        heldModifiers.update();
+        DocumentWindow::modifierKeysChanged(modifiers);
+    }
+    bool keyStateChanged(bool down) override {
+        // JUCE calls this before constructing the KeyPress, even for the first
+        // shortcut immediately after focus returns.
+        if (down) heldModifiers.update();
+        return DocumentWindow::keyStateChanged(down);
+    }
+#endif
     bool keyPressed(const KeyPress& key) override {
         if (key.getModifiers().isCommandDown()) {
             if (key.isKeyCode('=') || key.isKeyCode('+')) { zoom(1); return true; }
@@ -106,6 +124,9 @@ public:
     void closeButtonPressed() override { JUCEApplication::getInstance()->systemRequestedQuit(); }
     void requestClose() { frame->panel.requestClose(); }
 private:
+#if JUCE_LINUX || JUCE_BSD
+    ui::HeldModifiers heldModifiers;
+#endif
     Frame* frame; // owned by DocumentWindow
 };
 

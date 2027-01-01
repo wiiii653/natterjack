@@ -49,6 +49,33 @@ inline constexpr float minimumScale = minimumReadableText / smallestDesignText;
 // Smallest window that still shows every part at the readable minimum.
 inline constexpr int minimumWindowWidth = 880;
 inline constexpr int minimumWindowHeight = 600;
+// Room for the title bar and borders between a window and the work area.
+inline constexpr int windowBorderWidth = 12;
+inline constexpr int windowBorderHeight = 40;
+
+struct Size {
+    int width = 0, height = 0;
+    friend constexpr bool operator==(const Size& a, const Size& b) {
+        return a.width == b.width && a.height == b.height;
+    }
+};
+
+// The smallest size the window may take on a display with this work area. It is
+// the readable minimum wherever that fits. A smaller work area lowers it, down
+// to a fixed floor: text then drops below the readable minimum, but no control
+// ends up beyond the edge of the screen.
+constexpr Size smallestWindow(int workWidth, int workHeight) {
+    constexpr int floorWidth = 640, floorHeight = 440;
+    return {std::clamp(workWidth - windowBorderWidth, floorWidth, minimumWindowWidth),
+            std::clamp(workHeight - windowBorderHeight, floorHeight, minimumWindowHeight)};
+}
+
+// The largest size that stays inside the work area, borders included.
+constexpr Size largestWindow(int workWidth, int workHeight) {
+    const Size smallest = smallestWindow(workWidth, workHeight);
+    return {std::max(smallest.width, workWidth - windowBorderWidth),
+            std::max(smallest.height, workHeight - windowBorderHeight)};
+}
 
 struct Layout {
     LayoutMode mode = LayoutMode::standard;

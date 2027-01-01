@@ -497,6 +497,7 @@ void Engine::prepare(int sampleRate) noexcept {
         for (auto& v : voices[i]) v.prepare(rate, bass[i].synth.read(), manualChip[i]);
         kits[i].prepare(rate);
     }
+    for (auto& crunch : crunches) crunch.prepare(rate);
     resetTracks();
     lastSample = restartTail = {};
     for (auto& t : tracks) t.peak.store(0);

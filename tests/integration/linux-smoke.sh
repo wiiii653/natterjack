@@ -174,6 +174,8 @@ PY
 keyboard_pass() {
     mkdir -p "$tmp/Documents"
     launch
+    local root
+    root=$(LC_ALL=C xwininfo -root | awk '/Window id:/ { print $4; exit }')
     keyboard_file() {
         local dialog
         dialog=$(wait_for_window "$1")
@@ -193,7 +195,14 @@ keyboard_pass() {
     }
     xdotool key ctrl+n
     sleep .3
-    xdotool key Tab 2 bracketright g a s F6
+    # As with Alt+Tab, let the modifiers go while another window has the focus. The shortcuts
+    # below set steps that are checked in the saved project.
+    xdotool keydown alt keydown ctrl keydown shift
+    sleep .2
+    xdotool windowfocus "$root"
+    xdotool keyup shift keyup ctrl keyup alt
+    sleep .1
+    xdotool windowfocus "$win" key Tab 2 bracketright g a s F6
     # From Tempo, past the transport and the voice buttons to Cutoff.
     xdotool key --repeat 11 Tab
     xdotool key Up Up Return

@@ -121,6 +121,34 @@ TEST_CASE("Layout switches modes at the exact readable limits") {
     CHECK(roughly(2.f * wide.offsetY + 726.f * wide.scale, 1500.f, 1.01f));
 }
 
+TEST_CASE("The window never has to be larger than the work area") {
+    // Wherever the readable minimum fits, it stays the limit.
+    CHECK(smallestWindow(1920, 1040) == (Size{880, 600}));
+    CHECK(smallestWindow(892, 640) == (Size{880, 600}));
+    // 1366 x 768 at 125% with a taskbar, and a 1024 x 600 display.
+    CHECK(smallestWindow(1093, 574) == (Size{880, 534}));
+    CHECK(largestWindow(1093, 574) == (Size{1081, 534}));
+    CHECK(smallestWindow(1024, 600) == (Size{880, 560}));
+    CHECK(largestWindow(1920, 1040) == (Size{1908, 1000}));
+    // A missing or absurd work area cannot produce an unusable window.
+    CHECK(smallestWindow(0, 0) == (Size{640, 440}));
+    CHECK(largestWindow(0, 0) == (Size{640, 440}));
+    Problems p;
+    for (int w = 660; w <= 2600; w += 13)
+        for (int h = 480; h <= 1500; h += 13) {
+            const auto small = smallestWindow(w, h), large = largestWindow(w, h);
+            juce::String where;
+            where << w << "x" << h;
+            p.check(large.width + windowBorderWidth <= w && large.height + windowBorderHeight <= h,
+                    where + " window exceeds the work area");
+            p.check(small.width <= large.width && small.height <= large.height, where + " limits cross");
+            checkBasePanels(layoutWindow(small.width, small.height), p);
+            checkBasePanels(layoutWindow(small.width, small.height, true), p);
+            checkBasePanels(layoutWindow(large.width, large.height), p);
+        }
+    CHECK_MESSAGE(p.count == 0, p.summary().toStdString());
+}
+
 TEST_CASE("Layout fits every swept window size without overlap or unreadable scale") {
     Problems p;
     for (int w = minimumWindowWidth; w <= 2600; w += 7) {

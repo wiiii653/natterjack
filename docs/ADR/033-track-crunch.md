@@ -111,6 +111,21 @@ wherever the voices reset on restart and in `prepare()`/`resetTracks()`, so
 renders are independent of block size and previous audio. `ringOut()` keeps
 Crunch running with the rest of the track path.
 
+## Fixed in 1.2.1
+
+`Engine::prepare()` did not call `Crunch::prepare()` until 1.2.1, so 1.2.0 ran
+with every coefficient at 0. The output filter and both shelves stayed at zero
+and the 5 ms smoothing never moved. With the filter on, the wet signal was
+silence; with it off, only level steps, rate, push and high were heard, and
+only at the values set before a start. The tests missed it because the DSP
+tests prepared their own instance and the engine tests compared engine renders
+with each other. `tests/audio/Crunch.cpp` now compares engine stems with a
+separately prepared Crunch at 8 to 192 kHz, also when it is turned up while
+playing, and checks that every control changes the sound of every track.
+
+A project that uses Crunch sounds different from 1.2.0. No setting or schema
+changed, because 1.2.0 did not do what its controls said.
+
 ## Stems and identity
 
 Because Crunch is before the fader, stems include it and the mixed WAV

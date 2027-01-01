@@ -1,6 +1,8 @@
-# Natterjack 1.2.0
+# Natterjack 1.2.1-dev
 
 ## Implemented
+
+- 1.2.1 fixes, in development on `fix/1.2.1`. `Engine::prepare()` now prepares the four Crunch inserts. In 1.2.0 it did not, so Crunch with its filter on faded the track to silence and most of its controls did nothing ([ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121)). Losing one of two MIDI devices leaves the other playing ([ADR 031](docs/ADR/031-midi-workers.md#losing-a-device-since-121)). On X11 the window checks for modifier releases missed during a focus change ([ADR 038](docs/ADR/038-accessibility.md#lost-modifier-releases-on-x11)). The window limits follow the smallest connected display, so the footer cannot end up off the screen ([ADR 037](docs/ADR/037-responsive-layout.md)). CI starts and closes the packaged Windows app, `packaging/links.py` checks relative links and heading anchors in every tracked Markdown file, and the recorded MIDI export hashes are compared on every platform instead of GCC 15 only.
 
 - Version 1.2.0, the first stable release, was published on 2026-12-20 from commit `94fb266`. Nobody has reported a hands-on test of it yet.
 
@@ -45,6 +47,8 @@
 - Updated the build, notices, documentation, screenshots and [Linux tests](tests/integration/midi-loopback.sh). The demo pack includes Glass Harbor, Velvet Circuit, kits, samples, WAV and MIDI exports and the eight [Stage setups](examples/Stage.fbroutes).
 
 ## Tested
+
+- 1.2.1-dev on Ubuntu 26.04.1 x86-64, GCC Release with warnings as errors. `cmake --build build -j4` and `ctest --test-dir build --output-on-failure -j2` passed all four programs (301 engine and 52 UI cases). The Xvfb keyboard pass with a temporary PulseAudio null sink failed on the previous build after releasing Alt, Ctrl and Shift outside the window. It passed on the fix, including save, reopen and WAV export. A separate playback probe closed Help with one Escape on all 24 attempts.
 
 - 1.2.0 was published with the archives of [run 50591221269](https://github.com/wiiii653/natterjack/actions/runs/50591221269), which passed all eight jobs. The license gate, the checksums and all seven SSH signatures passed on the local files and again on the public downloads, and the [public release check](https://github.com/wiiii653/natterjack/actions/runs/50592844892) passed. The packaged Linux app passed the keyboard-only smoke test. The status entry inside these archives still says the version is unpublished.
 
@@ -163,6 +167,8 @@ The [M20 release](https://github.com/wiiii653/natterjack/releases/tag/0.20.0) re
 
 ## Partial
 
+- The shortcut fix was exercised under Xvfb with evilwm. Desktop keyboard remapping and physical device checks remain open.
+
 - D3 headless tests exercise component handlers and the real JUCE key route. Native dialogs and complete audio and MIDI setup workflows still need keyboard checks on Windows and macOS. Nobody has yet used FreeBirth with a screen reader.
 
 - D1 was built and inspected on Linux x86-64 with GCC 15.2 and Clang 21 only; Windows, macOS/AppleClang/MSVC builds, platform UI smoke and real accessibility tools were not run here. Stopped-view screenshots still differ in 1,659 antialias/clip edge pixels as listed above, so strict pixel identity is not claimed; existing overlay views (`RollView`, `Sampler`, `SoundView`, `ChipView`, `PlayView`, `LiveView`, `TimelineView`, `Performance` and routing helpers) still receive `Panel&` and include `Panel.h`, while the new split panels do not. `packaging/screenshots.sh` playing captures include dynamic meter/step/timing differences and were not compared pixel for pixel beyond click-position completion.
@@ -193,7 +199,7 @@ Windows keeps GCC/Clang-only warning flags until MSVC `/W4` can be verified. The
 
 The macOS seal, universal2 build, `lipo` check and launch passed in the A4 GitHub CI run on the macOS 15 runner, but an interactive first launch after a browser download still needs hands-on testing on a Mac. The published 1.0.0-rc.1 macOS asset remains Apple Silicon only and is unchanged. The Developer ID signing and notarization helper has not been tested with a real certificate or Apple account; see [docs/RELEASE.md](docs/RELEASE.md). The refreshed screenshots were taken on Linux only; Windows and macOS views remain unverified.
 
-The gap includes drivers and both return paths. Clock jitter can cause rejected runs, especially at high tempo. The check cannot measure synth audio latency. Only the current run is displayed. Loss of either output closes both. Reconnect manually and check held notes on disconnected equipment. Each output now has its own worker; a stalled driver still holds its device until its call returns, so that device identifier cannot be reopened while the bounded stop has abandoned it.
+The gap includes drivers and both return paths. Clock jitter can cause rejected runs, especially at high tempo. The check cannot measure synth audio latency. Only the current run is displayed. Reconnect manually and check held notes on disconnected equipment. Each output now has its own worker; a stalled driver still holds its device until its call returns, so that device identifier cannot be reopened while the bounded stop has abandoned it.
 
 Windows builds now link the Visual C++ runtime statically. The published 1.0.0-rc.1 Windows build still needs the Microsoft Visual C++ Redistributable. Starting the new build on a PC without it has not been tried by hand.
 

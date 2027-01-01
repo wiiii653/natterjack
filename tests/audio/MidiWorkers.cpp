@@ -1066,6 +1066,92 @@ TEST_CASE("Engine render keeps the healthy output after a blocked port overflows
     CHECK(first->closeCount() == 1);
 }
 
+TEST_CASE("Losing one device keeps the other output playing") {
+    for (const bool loseFirst : {true, false}) {
+        CAPTURE(loseFirst);
+        Rig rig;
+        std::shared_ptr<FakeDeviceState> first, second;
+        midi::DeviceInfo firstInfo, secondInfo;
+        midi::Routing routing;
+        openDual(rig,first,second,firstInfo,secondInfo,routing);
+        CHECK(rig.ports.takeLost() == 0);
+        const auto& healthy = loseFirst ? second : first;
+        emitAll(rig.output,steadyClockMicros()-40000);
+        REQUIRE(waitFor([&] { return first->snapshot() == initialFirst && second->snapshot() == initialSecond; }));
+
+        rig.factory.setOnline(loseFirst ? "dev1" : "dev2",false);
+        CHECK_FALSE(rig.ports.available());
+        CHECK(rig.ports.takeLost() == (loseFirst ? 1 : 2));
+        CHECK(rig.ports.takeLost() == 0); // reported once
+        CHECK(rig.ports.anyPresent());
+        CHECK(rig.ports.connected());
+        CHECK(rig.ports.dual());
+        CHECK(rig.ports.takeError().empty());
+        // No Stop, no release and no reconnection on the healthy output.
+        CHECK(healthy->snapshot() == (loseFirst ? initialSecond : initialFirst));
+        CHECK(healthy->openCount() == 1);
+        CHECK(healthy->closeCount() == 0);
+        if (loseFirst) rig.output.drum(2,drums::snare,99);
+        else rig.output.synth(1,0,{60,90,100,true});
+        REQUIRE(waitFor([&] { return healthy->snapshot().size() > 3; }));
+        CHECK(healthy->snapshot().back() == (loseFirst ? Msg{0x99,38,99} : Msg{0x91,60,90}));
+
+        // The second loss leaves nothing to play on.
+        rig.factory.setOnline(loseFirst ? "dev2" : "dev1",false);
+        CHECK(rig.ports.takeLost() == (loseFirst ? 2 : 1));
+        CHECK_FALSE(rig.ports.anyPresent());
+        rig.ports.close();
+        CHECK(rig.ports.takeLost() == 0);
+        CHECK(first->closeCount() == 1);
+        CHECK(second->closeCount() == 1);
+
+        // A new connection starts with a clean record.
+        rig.factory.setOnline("dev1",true);
+        REQUIRE(rig.ports.open(firstInfo,midi::Output::all,routing));
+        CHECK(rig.ports.anyPresent());
+        CHECK(rig.ports.takeLost() == 0);
+    }
+}
+
+TEST_CASE("A lost second device can be replaced or dropped without losing the first") {
+    for (const bool replace : {true, false}) {
+        CAPTURE(replace);
+        Rig rig;
+        std::shared_ptr<FakeDeviceState> first, second;
+        midi::DeviceInfo firstInfo, secondInfo;
+        midi::Routing routing;
+        openDual(rig,first,second,firstInfo,secondInfo,routing);
+        rig.factory.add("dev3","Third Device");
+        const auto third = deviceInfo("dev3","Third Device");
+        const unsigned selection = midi::Output::all | midi::Output::clockBit;
+        rig.factory.setOnline("dev2",false);
+        REQUIRE(rig.ports.takeLost() == 2);
+        // Keeping the missing device is refused and closes the pair, as before.
+        REQUIRE(rig.ports.setSplit(replace ? &third : nullptr,{12,3},selection,routing));
+        CHECK(rig.ports.connected());
+        CHECK(rig.ports.dual() == replace);
+        CHECK(rig.ports.takeLost() == 0);
+        CHECK(first->closeCount() == 0);
+        CHECK(second->closeCount() == 1);
+        emitAll(rig.output,steadyClockMicros()-40000);
+        REQUIRE(waitFor([&] { return first->snapshot().size() >= 3; }));
+        if (replace) {
+            auto fresh = rig.factory.state("dev3");
+            REQUIRE(waitFor([&] { return fresh->snapshot() == initialSecond; }));
+            rig.factory.setOnline("dev3",false);
+            CHECK(rig.ports.takeLost() == 2);
+        }
+    }
+    Rig rig;
+    std::shared_ptr<FakeDeviceState> first, second;
+    midi::DeviceInfo firstInfo, secondInfo;
+    midi::Routing routing;
+    openDual(rig,first,second,firstInfo,secondInfo,routing);
+    rig.factory.setOnline("dev2",false);
+    CHECK_FALSE(rig.ports.setSplit(&secondInfo,{8,3},midi::Output::all,routing));
+    CHECK_FALSE(rig.ports.connected());
+}
+
 TEST_CASE("Single output overflow is reported once and stays connected until close") {
     Rig rig;
     rig.factory.add("only","Only Device");

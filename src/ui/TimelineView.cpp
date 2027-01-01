@@ -636,9 +636,19 @@ void TimelineView::poll() {
                 panel.showError("MIDI output " + String(full) + " (" + name
                                 + ") overloaded. Output closed. Select a port again after stopping.");
             }
-        } else if (check && !output.available()) {
-            disconnectOutput();
-            panel.showError("MIDI output disconnected. Check the receiving device and scan again.");
+        } else if (const int gone = check ? output.takeLost() : 0) {
+            const auto name = output.deviceName(unsigned(gone-1));
+            const int next = output.takeLost(); // both can disappear with one hub
+            if (output.anyPresent()) {
+                panel.showError("MIDI output " + String(gone) + " (" + name + ") disconnected. Output "
+                                + String(gone == 1 ? 2 : 1)
+                                + " keeps playing. To use the missing device again, stop, then Scan and reconnect.");
+            } else {
+                const bool both = next != 0;
+                disconnectOutput();
+                panel.showError(both ? "Both MIDI outputs disconnected. Check the receiving devices and scan again."
+                                     : "MIDI output disconnected. Check the receiving device and scan again.");
+            }
         }
     }
     const auto problem = output.takeError();
