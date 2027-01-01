@@ -359,8 +359,8 @@ TEST_CASE("A MIDI controller is assigned in the Motion view, moves the control a
     w->recordMotion(true);
     engine.prepare(48000);
     engine.play();
-    std::vector<float> left(1600), right(1600);
-    float* planes[]{left.data(), right.data()};
+    std::vector<float> leftBuffer(1600), rightBuffer(1600);
+    float* planes[]{leftBuffer.data(), rightBuffer.data()};
     for (int i = 0; i < 20; ++i) {
         engine.midiIn.receive(0xb2, 74, 60 + i);
         for (int at = 0; at < 1600; at += 400) {
