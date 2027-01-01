@@ -3,6 +3,7 @@
 #include "midi/Ports.h"
 #include "midi/Split.h"
 #include "sequencer/BankEdit.h"
+#include "sequencer/MotionEditor.h"
 #include "sequencer/PatternEditor.h"
 #include "PatternProbe.h"
 #include <algorithm>
@@ -241,6 +242,60 @@ int wholePatternStress() {
                 static_cast<unsigned long long>(operations.load()));
     return failed.load() || blocks.load() == 0 || operations.load() == 0 ? 1 : 0;
 }
+
+// Every published version holds one number in every lane and step, so a reader
+// that mixes versions during a paste, undo or redo is caught.
+int motionStress(bool history) {
+    auto engine = std::make_unique<Engine>();
+    MotionEditor editor(*engine);
+    auto& bank = engine->tracks[0].moves;
+    std::atomic<bool> stop{false}, failed{false};
+    std::atomic<unsigned> reads{0}, versions{0};
+    std::thread reader([&] {
+        int last = 0;
+        unsigned turns = 0;
+        while (!stop.load(std::memory_order_relaxed)) {
+            bank.latch();
+            int seen = -1;
+            for (int step = 0; step < Pattern::capacity; ++step) {
+                const auto values = bank.at(3, step);
+                if (values.used == 0) continue;
+                for (const int param : {int(motion::cutoff), int(motion::decay)}) {
+                    if (!values.has(param)) { failed.store(true); continue; }
+                    if (seen < 0) seen = values.value[size_t(param)];
+                    if (values.value[size_t(param)] != seen) failed.store(true);
+                }
+            }
+            if (seen >= 0) {
+                if (!history && seen < last) failed.store(true);
+                last = seen;
+                ++turns;
+            }
+        }
+        reads.store(turns);
+    });
+    const auto deadline = Timer::now() + std::chrono::milliseconds(400);
+    int value = 40;
+    while (!failed.load() && Timer::now() < deadline) {
+        motion::Lane lane;
+        lane.fill(motion::Value(value));
+        motion::Slot slot;
+        slot.set(motion::cutoff, lane);
+        slot.set(motion::decay, lane);
+        editor.replace(0, 3, slot);
+        if (history && value % 3 == 0) {
+            editor.undo();
+            editor.redo();
+        }
+        versions.fetch_add(1);
+        if (++value > 1200) break; // the largest value both controls allow
+        if (value % 8 == 0) std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
+    stop.store(true);
+    reader.join();
+    std::printf("engine_threads: motion stress %u versions, %u reads\n", versions.load(), reads.load());
+    return failed.load() || reads.load() == 0 || versions.load() < 2 ? 1 : 0;
+}
 }
 
 int main() {
@@ -442,6 +497,16 @@ int main() {
                                  spec.low + int((iteration / 53 + unsigned(track)) % span));
                 }
                 if (iteration % 15 == 0) engine.bass[track % 2].toggle();
+                if (iteration % 17 == 0) {
+                    const int param = int(next(rng) % unsigned(motion::available(track)));
+                    const auto& spec = motion::ranges[size_t(param)];
+                    auto lane = motion::emptyLane();
+                    if (next(rng) % 4)
+                        for (auto& value : lane)
+                            if (next(rng) % 3)
+                                value = motion::Value(spec.low + int(next(rng) % unsigned(spec.high - spec.low + 1)));
+                    t.moves.setLane(int(next(rng) % Pattern::slots), param, lane);
+                }
             }
             if (iteration % 5 == 0) engine.setTempo(60 + int(next(rng) % 241));
             if (iteration % 7 == 0) engine.setGain(-48 + int(next(rng) % 37));
@@ -606,5 +671,6 @@ int main() {
         if (fresh->closes.load() != 1 || good->closes.load() != 1) return 14;
     }
     if (wholePatternStress() != 0) return 15;
+    if (motionStress(false) != 0 || motionStress(true) != 0) return 16;
     return 0;
 }

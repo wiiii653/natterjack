@@ -1425,6 +1425,7 @@ TEST_CASE("golden fixtures from every schema load unchanged and save their recor
         {"schema8.fbproj", 8, 8, true},
         {"schema9.fbproj", 9, 9, true},
         {"schema9-chip.fbproj", 9, 9, true},
+        {"schema10.fbproj", 10, 10, true},
     };
     for (const auto& fixture : fixtures) {
         CAPTURE(fixture.name);
@@ -1566,7 +1567,7 @@ TEST_CASE("older schema fixtures ignore later fields and reject their own malfor
     CHECK_FALSE(empty7.samples[0][0].assigned());
 
     // Unsupported versions include zero, negatives, fractions, strings and huge numbers.
-    for (const auto& version : {nlohmann::json(0), nlohmann::json(10), nlohmann::json(-1),
+    for (const auto& version : {nlohmann::json(0), nlohmann::json(11), nlohmann::json(-1),
                                 nlohmann::json(1.5), nlohmann::json("5"), nlohmann::json(true),
                                 nlohmann::json(18446744073709551615ull)}) {
         doc = fixtureDoc("schema5.fbproj");
@@ -1899,6 +1900,44 @@ TEST_CASE("project and kit field limits accept boundaries and reject adjacent va
         for (int index = 0; index < 7; ++index)
             checkProjectRange(projectFile, base9, crunch + "/" + std::to_string(index),
                               crunchLimits[index][0], crunchLimits[index][1]);
+    }
+
+    for (int track = 0; track < 4; ++track) {
+        const auto bank = "/patterns/" + std::to_string(track) + "/banks/0";
+        auto base10 = schema8Bank(base9, track, 0, track < 2 ? 1 : (track == 2 ? 13 : 11));
+        base10["schemaVersion"] = 10;
+        LimitJson values = LimitJson::array();
+        for (int step = 0; step < 64; ++step) values.push_back(nullptr);
+        for (int param = 0; param < motion::count; ++param) {
+            const auto& range = motion::ranges[size_t(param)];
+            CAPTURE(track); CAPTURE(range.key);
+            auto doc = base10;
+            values[63] = range.low;
+            doc[LimitJson::json_pointer(bank)]["motion"] = {{range.key, values}};
+            if (param >= motion::available(track)) {
+                CHECK_FALSE(projectLoadsJson(projectFile, doc));
+                continue;
+            }
+            REQUIRE(projectLoadsJson(projectFile, doc));
+            checkProjectRange(projectFile, doc, bank + "/motion/" + range.key + "/63", range.low, range.high);
+            checkProjectArray(projectFile, doc, bank + "/motion/" + range.key, 64);
+        }
+        for (const auto& bad : {LimitJson(nullptr), LimitJson::array(), LimitJson::object(), LimitJson(1),
+                                LimitJson{{"volume", values}}, LimitJson{{"gain", nullptr}}}) {
+            auto doc = base10;
+            doc[LimitJson::json_pointer(bank)]["motion"] = bad;
+            CHECK_FALSE(projectLoadsJson(projectFile, doc));
+            // Earlier schemas never had motion, so they ignore the key.
+            doc["schemaVersion"] = 9;
+            CHECK(projectLoadsJson(projectFile, doc));
+        }
+        values[63] = nullptr;
+        auto silent = base10;
+        silent[LimitJson::json_pointer(bank)]["motion"] = {{"gain", values}};
+        CHECK_FALSE(projectLoadsJson(projectFile, silent));
+        values[63] = 0.5;
+        silent[LimitJson::json_pointer(bank)]["motion"] = {{"gain", values}};
+        CHECK_FALSE(projectLoadsJson(projectFile, silent));
     }
 
     auto longSong = base8;

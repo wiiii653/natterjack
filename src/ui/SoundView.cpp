@@ -33,6 +33,7 @@ void Panel::showSound(bool visible) {
     if (visible) {
         showEffects(false);
         showChip(false);
+        showMotion(false);
         if (isKit()) selectTrack(0, true);
     }
     if (visible) startView(*sound);

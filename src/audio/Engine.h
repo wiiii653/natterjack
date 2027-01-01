@@ -6,6 +6,7 @@
 #include "effects/Rack.h"
 #include "effects/Sends.h"
 #include "sequencer/Live.h"
+#include "sequencer/Motion.h"
 #include "midi/Input.h"
 #include "midi/Output.h"
 
@@ -97,6 +98,7 @@ public:
         Pattern::Publisher publication;
         std::atomic<int> gain{0}, pan{0}, solo{0}, delaySend{0}, reverbSend{0};
         fx::Crunch::Controls crunch;
+        motion::Bank moves;
         std::atomic<float> peak{0};
         int selected() const noexcept { return slot.load() & slotMask; }
         int steps() const noexcept { return lengths[selected()].load(); }
@@ -196,7 +198,12 @@ private:
         return currentSlot(audibleKits[kit], slot);
     }
     unsigned dispatch(size_t track, Groove::Time now) noexcept;
-    std::array<acid::Patch, 2> manual{};
+    std::array<acid::Patch, 2> manual{}, knobs{};
+    // Motion of the step each track is playing, and the tracks where it has
+    // changed since the mixer, Crunch and send targets were last set.
+    std::array<motion::Values, 4> moved{};
+    unsigned movedTracks = 0;
+    void move(size_t track, const motion::Values& next, bool restart = false) noexcept;
     fx::Rack rack;
     fx::Sends sends;
     std::array<fx::Crunch, 4> crunches{};

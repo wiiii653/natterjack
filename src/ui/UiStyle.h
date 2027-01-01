@@ -43,7 +43,28 @@ public:
         }
         return juce::Slider::keyPressed(key);
     }
+    void paintOverChildren(juce::Graphics& g) override {
+        if (!bool(getProperties()["motionDot"])) return;
+        g.setColour(amber);
+        const float x = getSliderStyle() == LinearHorizontal ? 2.f : float(getWidth()) - 12.f;
+        g.fillEllipse(x, 2.f, 6.f, 6.f);
+    }
 };
+
+// Shows a value that something else changed, such as a MIDI controller. A slider
+// the user holds keeps its own.
+inline void follow(juce::Slider& slider, int value) {
+    if (!slider.isMouseButtonDown() && juce::roundToInt(slider.getValue()) != value)
+        slider.setValue(value, juce::dontSendNotification);
+}
+
+// An amber dot marks a control that recorded motion overrides in this pattern.
+inline void markMotion(juce::Component& control, bool on) {
+    if (bool(control.getProperties()["motionDot"]) == on) return;
+    control.getProperties().set("motionDot", on);
+    control.setDescription(on ? "Has motion in this pattern" : "");
+    control.repaint();
+}
 
 class Group : public juce::Component {
 public:
@@ -259,6 +280,13 @@ struct Style final : juce::LookAndFeel_V4 {
     void drawButtonBackground(juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
     void drawButtonText(juce::Graphics&, juce::TextButton&, bool, bool) override;
     juce::Font getComboBoxFont(juce::ComboBox&) override;
+    void drawComboBox(juce::Graphics& g, int w, int h, bool down, int x, int y, int bw, int bh,
+                      juce::ComboBox& box) override {
+        LookAndFeel_V4::drawComboBox(g, w, h, down, x, y, bw, bh, box);
+        if (!bool(box.getProperties()["motionDot"])) return;
+        g.setColour(amber);
+        g.fillEllipse(float(w) - 10.f, 3.f, 6.f, 6.f);
+    }
     void drawLabel(juce::Graphics&, juce::Label&) override;
     void drawRotarySlider(juce::Graphics&, int, int, int, int, float, float, float,
                           juce::Slider&) override;
@@ -345,6 +373,15 @@ inline void Style::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool h
         }
         return;
     }
+    if (b.getName() == "Motion control") {
+        const auto textColour = legible(b.getToggleState() ? ink : bright);
+        label(g, text, 11, 0, b.getWidth() - 11, b.getHeight(), 12.f, textColour);
+        label(g, b.getProperties()["valueText"].toString(), 11, 0, b.getWidth() - 15, b.getHeight(), 12.f,
+              textColour, juce::Justification::centredRight);
+        g.setColour(b.getToggleState() ? textColour : amber);
+        if (bool(b.getProperties()["motionDot"])) g.fillEllipse(3.5f, b.getHeight() * 0.5f - 3.f, 6.f, 6.f);
+        return;
+    }
     if (b.getName() == "Mixer view") {
         g.setColour(legible(b.getToggleState() ? ink : b.isEnabled() ? bright : dim));
         g.setFont(juce::FontOptions(15.f, juce::Font::bold));
@@ -364,6 +401,10 @@ inline void Style::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool h
         && !bool(b.getProperties()["textMarksState"])) {
         g.setColour(colour);
         g.fillEllipse(4.f, 4.f, 4.f, 4.f);
+    }
+    if (bool(b.getProperties()["motionDot"])) {
+        g.setColour(b.getToggleState() ? ink : amber);
+        g.fillEllipse(float(b.getWidth() - 10), 4.f, 6.f, 6.f);
     }
     const float x = b.getWidth() * 0.5f - (compact ? 24 : 32), y = b.getHeight() * 0.5f;
     g.setColour(colour);

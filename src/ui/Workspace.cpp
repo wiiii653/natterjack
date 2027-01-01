@@ -35,6 +35,7 @@ void Panel::setupWorkspace() {
         for (auto& bank : t.banks) {
             bank.length = 16;
             for (auto& lane : bank.lanes) lane = {};
+            bank.motion.clear();
         }
     }
     syncWorkspace();
@@ -78,6 +79,7 @@ void Panel::copyBank() {
     clipboard.lanes.resize(rows);
     for (int i = 0; i < rows; ++i)
         clipboard.lanes[i] = isKit() ? grid().lane(i).copy() : editor().copyVoice(i);
+    clipboard.motion = motionLanes(motionEdits.slot(track, device.engine.tracks[track].selected()));
     patternBankUi->setPasteEnabled(true);
 }
 
@@ -87,7 +89,10 @@ void Panel::pasteBank(bool duplicate) {
     const auto editorAt = [this](int row) -> PatternEditor& {
         return isKit() ? grid().lane(row) : editor();
     };
+    const int steps = t.steps(), slot = t.selected();
     if (!fb::pasteBank(device.engine, track, clipboard, duplicate, editorAt)) return;
+    if (duplicate) motionEdits.repeat(track, slot, steps);
+    else motionEdits.replace(track, slot, motionSlot(clipboard.motion));
     trackControlsUi->setLengthValue(t.steps());
     refreshEditor();
 }
@@ -301,6 +306,7 @@ void Panel::install(Project state, File file) {
     playingView->reset();
     sampler->reset();
     device.replace(state);
+    motionEdits.reset();
     if (!recovered) discardRecovery();
     timelineView->reset();
     performance->reset();

@@ -33,7 +33,7 @@ void checkBasePanels(const Layout& l, Problems& p) {
     const Rect window = l.designWindow();
     for (const Rect* r : {&l.header, &l.transport, &l.footer, &l.synthVoice, &l.synthPattern,
                           &l.drumPanel, &l.trackControls, &l.roll, &l.sampler, &l.playing,
-                          &l.sound, &l.chip, &l.live, &l.timeline, &l.performance})
+                          &l.sound, &l.chip, &l.motion, &l.live, &l.timeline, &l.performance})
         p.check(inside(window, *r), "part outside design window");
     for (const Rect* r : {&l.project, &l.patternBank, &l.mixer})
         p.check(inside(window, *r), "sidebar part outside design window");
@@ -62,7 +62,7 @@ void checkBasePanels(const Layout& l, Problems& p) {
               << panels[j].w << "x" << panels[j].h;
             p.check(!panels[i].intersects(panels[j]), s);
         }
-    for (const Rect* r : {&l.roll, &l.sampler, &l.playing, &l.sound, &l.chip, &l.live,
+    for (const Rect* r : {&l.roll, &l.sampler, &l.playing, &l.sound, &l.chip, &l.motion, &l.live,
                           &l.timeline, &l.performance}) {
         p.check(r->w == 920 && r->h == 488, "overlay design size");
         p.check(*r == l.roll, "overlay position");

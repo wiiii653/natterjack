@@ -43,6 +43,7 @@ void closeAllViews(Panel& panel) {
     panel.showPlaying(false);
     panel.showSound(false);
     panel.showChip(false);
+    panel.showMotion(false);
     panel.showLive(false);
     panel.showTimeline(false);
     panel.showEffects(false);
@@ -57,7 +58,7 @@ TEST_CASE("Every rendered text meets the readable minimum and fit") {
 
     const std::array<std::pair<int, int>, 5> sizes{{
         {1260, 726}, {1890, 1089}, {880, 600}, {1024, 700}, {1400, 640}}};
-    const std::array<int, 8> viewKeys{'P', 'B', 'R', 'V', 'C', 'L', 'T', 'F'};
+    const std::array<int, 9> viewKeys{'P', 'B', 'R', 'V', 'C', 'O', 'L', 'T', 'F'};
     std::vector<juce::String> issues;
     int textsChecked = 0;
 
@@ -67,7 +68,7 @@ TEST_CASE("Every rendered text meets the readable minimum and fit") {
         panel.applyLayout(ui::layoutWindow(size.first, size.second, false));
         for (int track = 0; track < 4; ++track) {
             panel.selectTrack(track);
-            for (int view = -1; view < 8; ++view) {
+            for (int view = -1; view < 9; ++view) {
                 closeAllViews(panel);
                 if (view >= 0) panel.keyPressed(juce::KeyPress(viewKeys[size_t(view)]));
                 for (bool open : {false, true}) {
@@ -118,7 +119,7 @@ TEST_CASE("The longest and shortest slider values fit their boxes") {
     int sliders = 0;
     for (int track : {0, 2}) {
         panel.selectTrack(track);
-        for (int view : std::array<int, 9>{0, 'P', 'B', 'R', 'V', 'C', 'L', 'T', 'F'}) {
+        for (int view : std::array<int, 10>{0, 'P', 'B', 'R', 'V', 'C', 'O', 'L', 'T', 'F'}) {
             closeAllViews(panel);
             if (view != 0) panel.keyPressed(juce::KeyPress(view));
             for (bool open : {false, true})

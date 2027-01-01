@@ -16,6 +16,9 @@ TrackControls::TrackControls(Engine& e, Actions a) : engine(e), actions(std::mov
     chipButton.setToggleable(true);
     chipButton.setTooltip("Per-track Crunch insert: stepped rate, levels, push, filter and tone (C)");
     chipButton.onClick = [this] { if (actions.onChip) actions.onChip(); };
+    ui::addButton(style, *this, motionButton, {}, ui::amber);
+    motionButton.setTooltip("Record and draw knob movement in this pattern (O). Shift + O arms recording.");
+    motionButton.onClick = [this] { if (actions.onMotion) actions.onMotion(); };
     ui::addSlider(style, *this, length, {}, "Track length", 1, Pattern::capacity, 16, "");
     length.onValueChange = [this] {
         engine.tracks[size_t(currentTrack)].setLength(roundToInt(length.getValue()));
@@ -36,7 +39,8 @@ TrackControls::TrackControls(Engine& e, Actions a) : engine(e), actions(std::mov
 void TrackControls::resized() {
     sampleButton.setBounds(143, 8, 139, 33);
     chipButton.setBounds(592, 8, 63, 33);
-    length.setBounds(733, 8, 169, 32);
+    motionButton.setBounds(661, 8, 72, 33);
+    length.setBounds(788, 8, 118, 32);
     if (kitMode) {
         undo.setBounds(294, 9, 68, 30);
         redo.setBounds(365, 9, 68, 30);
@@ -51,7 +55,7 @@ void TrackControls::resized() {
 }
 
 void TrackControls::paint(Graphics& g) {
-    ui::label(g, "Length", 663, 9, 70, 32, 15, ui::dim);
+    ui::label(g, "Length", 739, 9, 52, 32, 14, ui::dim);
 }
 
 void TrackControls::setTrack(int track, bool kit) {
@@ -78,6 +82,16 @@ void TrackControls::setLengthValue(int value) {
 
 void TrackControls::setChipActive(bool active) {
     chipButton.setToggleState(active, dontSendNotification);
+}
+
+void TrackControls::updateMotion(bool armed) {
+    const auto& t = engine.tracks[size_t(currentTrack)];
+    ui::markMotion(motionButton, t.moves.slot(t.selected()).used != 0);
+    if (armed == motionArmed) return;
+    motionArmed = armed;
+    motionButton.setButtonText(armed ? "Rec" : "Motion");
+    motionButton.setTitle(armed ? "Motion, recording armed" : "Motion");
+    motionButton.setToggleState(armed, dontSendNotification);
 }
 
 void TrackControls::setPatternTop(int top) {

@@ -12,9 +12,19 @@ namespace fb {
 inline constexpr const char* samplesFolder = "Natterjack Samples";
 inline constexpr const char* oldSamplesFolder = "FreeBirth Samples";
 
+struct MotionLane {
+    int param = 0;
+    motion::Lane values = motion::emptyLane();
+    bool operator==(const MotionLane&) const = default;
+};
+// Only lanes with at least one value, in control order.
+std::vector<MotionLane> motionLanes(const motion::Slot&);
+motion::Slot motionSlot(const std::vector<MotionLane>&);
+
 struct Bank {
     int length = 16;
     std::vector<Pattern::Steps> lanes;
+    std::vector<MotionLane> motion;
     bool operator==(const Bank&) const = default;
 };
 

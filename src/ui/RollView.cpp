@@ -22,6 +22,7 @@ void Panel::showRoll(bool visible) {
     if (visible) {
         showEffects(false);
         showChip(false);
+        showMotion(false);
         if (isKit()) selectTrack(0, true);
         transportPanel().setMonitor(false);
     } else roll->leave();

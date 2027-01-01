@@ -4,6 +4,7 @@
 #include "ui/Sampler.h"
 #include "ui/SoundView.h"
 #include "ui/ChipView.h"
+#include "ui/MotionView.h"
 #include "ui/PlayView.h"
 #include "ui/LiveView.h"
 #include "ui/TimelineView.h"
@@ -68,6 +69,11 @@ TEST_CASE("Assembled window switches every track and overlay view") {
     press(*w.panel, 'C');
     requireView<ChipView>(w, true);
     escape(*w.panel);
+    press(*w.panel, 'O');
+    requireView<MotionView>(w, true);
+    requireView<ChipView>(w, false);
+    escape(*w.panel);
+    requireView<MotionView>(w, false);
     press(*w.panel, 'P');
     requireView<RollView>(w, true);
     escape(*w.panel);
@@ -183,7 +189,7 @@ TEST_CASE("Assembled undo refreshes the visible pattern controls") {
 }
 
 TEST_CASE("Assembled window closes and destroys in every view state") {
-    const std::array<int, 8> keys{'R', 'B', 'V', 'C', 'P', 'L', 'T', 'F'};
+    const std::array<int, 9> keys{'R', 'B', 'V', 'C', 'O', 'P', 'L', 'T', 'F'};
     for (int track = 0; track < 4; ++track) {
         for (int key : keys) {
             Window w;
@@ -233,7 +239,7 @@ TEST_CASE("Assembled views cover the editor so the keyboard cannot reach it") {
         press(panel, '1' + track);
         auto& editor = track < 2 ? static_cast<juce::Component&>(panel.synthPattern())
                                  : static_cast<juce::Component&>(panel.drumEditor());
-        for (int key : {'R', 'C', 'L', 'T', 'F'}) {
+        for (int key : {'R', 'C', 'O', 'L', 'T', 'F'}) {
             CHECK(editor.isEnabled());
             press(panel, key);
             CAPTURE(char(key));
@@ -246,7 +252,7 @@ TEST_CASE("Assembled views cover the editor so the keyboard cannot reach it") {
 }
 
 TEST_CASE("Assembled hint and step tools follow every change of view") {
-    const std::array<int, 8> keys{'R', 'B', 'V', 'C', 'P', 'L', 'T', 'F'};
+    const std::array<int, 9> keys{'R', 'B', 'V', 'C', 'O', 'P', 'L', 'T', 'F'};
     const auto picture = [](Panel& panel) {
         return panel.footerPanel().createComponentSnapshot({0, 0, 700, 36}, true, 1.f);
     };
@@ -257,7 +263,7 @@ TEST_CASE("Assembled hint and step tools follow every change of view") {
         return true;
     };
     // A view opened over another one shows the same footer as when opened alone.
-    std::array<juce::Image, 8> alone;
+    std::array<juce::Image, 9> alone;
     for (size_t i = 0; i < keys.size(); ++i) {
         Window w;
         press(*w.panel, keys[i]);

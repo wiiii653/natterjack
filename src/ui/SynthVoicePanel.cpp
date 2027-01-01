@@ -119,6 +119,15 @@ void SynthVoicePanel::syncPoly() {
     poly.setButtonText(expanded ? "Poly   /   4" : "Mono");
 }
 
+void SynthVoicePanel::markMotions() {
+    if (kitMode) return;
+    const auto& t = engine.tracks[size_t(currentTrack)];
+    const unsigned used = t.moves.slot(t.selected()).used;
+    // The five controls motion can move are the first five knobs.
+    static_assert(acid::cutoff == 0 && acid::accent == motion::accent - motion::cutoff);
+    for (int i = 0; i <= acid::accent; ++i) ui::markMotion(knobs[size_t(i)], (used >> (motion::cutoff + i) & 1u) != 0);
+}
+
 void SynthVoicePanel::setMonitor(bool on) {
     if (on == monitorOn) return;
     monitorOn = on;

@@ -91,7 +91,7 @@ struct Layout {
     Rect synthVoice, synthPattern, drumPanel, trackControls;
     Rect project, patternBank, mixer;
     Rect sidePanel;
-    Rect roll, sampler, playing, sound, chip, live, timeline, performance;
+    Rect roll, sampler, playing, sound, chip, motion, live, timeline, performance;
 
     Rect designWindow() const { return {0, 0, designWidth, designHeight}; }
 };
@@ -150,7 +150,7 @@ inline Layout layoutWindow(int width, int height, bool sidePanelOpen = false) {
     }
 
     const Rect overlay = shortMode ? Rect{20, 110, 920, 488} : Rect{20, 160, 920, 488};
-    out.roll = out.sampler = out.playing = out.sound = out.chip = out.live =
+    out.roll = out.sampler = out.playing = out.sound = out.chip = out.motion = out.live =
         out.timeline = out.performance = overlay;
 
     const int sideX = narrow ? 664 : 952;

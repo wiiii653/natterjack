@@ -13,6 +13,7 @@ void Panel::showLive(bool visible) {
     if (visible) {
         showEffects(false);
         showChip(false);
+        showMotion(false);
     }
     if (visible) startView(*live);
     coverEditor(visible);

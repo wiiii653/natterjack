@@ -56,6 +56,12 @@ The GitHub-generated source archives do not include executables.
 - Velocity belongs to a hit. Pitch, decay and level apply to the selected drum from its next hit. The Drum 09 hats, ride and crash also support trim and reverse of their built-in, originally synthesized samples.
 - Set **Length** independently for each track. Try 13 steps on Acid B against a 16-step kit. Shortening a pattern preserves the dimmed steps.
 
+## Record a filter sweep in the 1.3 development build
+
+![Motion view with a recorded Cutoff sweep](docs/images/motion.png)
+
+While a pattern plays, press **Shift + O** and turn **Cutoff**. Every step remembers the knob, so the sweep repeats with the pattern. It also works for gain, pan, sends, Crunch and the other filter controls. Press **O** to see the movement, redraw it with the mouse or clear it. The [user guide](docs/GUIDE.md#record-knob-movement) has the details.
+
 ## Try the chip sound
 
 ![Chip view with Crunch on two tracks and the chip voice on](docs/images/chip.png)
@@ -72,7 +78,7 @@ Press **C** to open the **Chip** view. Turn up **Crunch** mix on a track to hear
 
 **Export stems** in Song view creates a new `.stems` folder. Import all four stereo 32-bit float WAVs from time zero. Channel gain, pan, solos, mutes and per-track Crunch apply. Master gain, global mute, saturation and shared effects are excluded. Each file has a 5 ms fade at both ends. With **Tail** on, all four files share the longest tail length and shorter tails are padded with silence. Use **Export WAV** to capture the processed mix. Cancel either export from the sidebar, including during the tail; a cancelled export leaves an earlier destination file untouched. See [export quality](docs/ADR/024-export-quality.md).
 
-Natterjack 1.2 opens projects saved by any earlier version since 0.3. Saves use the lowest schema that fits. A project with non-default Crunch or chip voice settings uses schema 9, which 1.1.0-beta.1 and older versions cannot open. A project that uses a 1.1 feature (patterns on pages 2–4, more than 16 scenes, the new step locks or track sends) uses schema 8, which 1.0.0-rc.1 and older versions cannot open. Otherwise, once you enable Poly, saves use schema 7, even after switching back to Mono. Other saves use schema 5 without custom samples and schema 6 with sample assignments; Pixel and other factory kit samples are collected as ordinary files. Use **Save as** to keep an editable copy for older versions. The app checkpoints unsaved changes about every three seconds. Following a crash it reopens the latest readable copy, stopped and untitled. Choose **Save as** to keep it. See [recovery details](docs/PROJECT_SCHEMA.md#saving-and-recovery).
+Natterjack opens projects saved by any earlier version since 0.3. Saves use the lowest schema that fits. A project with recorded motion uses schema 10, which 1.2.1 and older versions cannot open. A project with non-default Crunch or chip voice settings uses schema 9, which 1.1.0-beta.1 and older versions cannot open. A project that uses a 1.1 feature (patterns on pages 2–4, more than 16 scenes, the new step locks or track sends) uses schema 8, which 1.0.0-rc.1 and older versions cannot open. Otherwise, once you enable Poly, saves use schema 7, even after switching back to Mono. Other saves use schema 5 without custom samples and schema 6 with sample assignments; Pixel and other factory kit samples are collected as ordinary files. Use **Save as** to keep an editable copy for older versions. The app checkpoints unsaved changes about every three seconds. Following a crash it reopens the latest readable copy, stopped and untitled. Choose **Save as** to keep it. See [recovery details](docs/PROJECT_SCHEMA.md#saving-and-recovery).
 
 See the [milestone status](IMPLEMENTATION_STATUS.md) for what has been tested.
 

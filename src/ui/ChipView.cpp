@@ -244,7 +244,17 @@ void ChipView::sync() {
 }
 
 void ChipView::poll() {
-    for (int t = 0; t < 4; ++t) readTrack(t, false);
+    for (int t = 0; t < 4; ++t) {
+        readTrack(t, false);
+        const auto& track = engine.tracks[size_t(t)];
+        const unsigned moved = track.moves.slot(track.selected()).used;
+        const auto mark = [&](Component& c, int param) { ui::markMotion(c, (moved >> param & 1u) != 0); };
+        mark(rate[size_t(t)], motion::crunchRate);
+        mark(push[size_t(t)], motion::crunchPush);
+        mark(low[size_t(t)], motion::crunchLow);
+        mark(high[size_t(t)], motion::crunchHigh);
+        mark(mix[size_t(t)], motion::crunchMix);
+    }
     for (int s = 0; s < 2; ++s) readChip(s, false);
 }
 
@@ -308,6 +318,7 @@ void Panel::showChip(bool visible) {
         showLive(false);
         showTimeline(false);
         showEffects(false);
+        showMotion(false);
     }
     if (visible) startView(*chip);
     if (visible) placeChipButton();

@@ -124,6 +124,16 @@ Do this on a computer where FreeBirth was used before. Close FreeBirth first.
 3. On Windows, repeat with Narrator or NVDA. In Acid A, check that the focused step says the track, number and kind, with On or Off after toggling. In the header and pattern bank, check that the chosen track and slot are selected. On Cutoff check that the numeric value includes Hz. In the drum grid expect the drum, step and hit or rest. Check that the mixer mute has On and Off states and that a disabled control is skipped.
 4. On macOS, repeat those steps with VoiceOver. For each reader, also open and close Piano roll and Panels, save, then export. Expect one brief notice per transition, and silence from the playhead and meters during playback. Record the reader and operating system versions, what was heard, and any missing, repeated or unclear feedback.
 
+## 10. Knob movement (1.3)
+
+Use a copy of a song. 1.2 cannot open a project with recorded motion.
+
+- [ ] Start a pattern on Acid A, press **Shift + O** and sweep **Cutoff** slowly for one round. Press **Shift + O** again. The sweep repeats by itself, without clicks or jumps at the pattern end.
+- [ ] Do the same with **Gain** and **Pan** in the mixer on a drum track, and with **Crunch** mix in the Chip view. If you have a MIDI controller, assign it to a gain in Song and record with it.
+- [ ] Press **O**. Redraw some steps with the mouse, clear some with the right button, and undo. You hear each change at once.
+- [ ] Launch another pattern in **Live** and come back. The movement belongs to its pattern. Copy the pattern to a free one: the movement comes along.
+- [ ] Save, close, reopen and export a WAV and stems. Both sound like the app.
+
 ## Results
 
 Copy this for each computer and send it back, or add it to the Tested section of [IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md). Remove device names you prefer to keep private.

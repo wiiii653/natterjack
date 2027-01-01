@@ -997,6 +997,64 @@ wait_app
 pid=
 
 launch
+# Record a moving Cutoff, draw Gain, undo one drawing and keep it all in the file.
+xdotool windowfocus "$win" key ctrl+n
+sleep .5
+xdotool key g # Enable the first note so the export has audio.
+sleep .2
+xdotool key o
+sleep .3
+xdotool key shift+o space
+sleep .4
+xdotool mousemove --window "$win" 310 308 mousedown 1
+for x in 322 336 350 364 378 392 400 384 368 352 336 320; do
+    xdotool mousemove --window "$win" "$x" 308
+    sleep .15
+done
+xdotool mouseup 1
+sleep .6
+xdotool key shift+o space
+sleep .3
+click 95 217 # Show Gain.
+xdotool mousemove --window "$win" 60 420 mousedown 1 mousemove --window "$win" 230 520 mouseup 1
+sleep .2
+xdotool mousemove --window "$win" 500 420 mousedown 1 mousemove --window "$win" 640 520 mouseup 1
+sleep .2
+xdotool key ctrl+z
+sleep .3
+xdotool windowfocus "$win" key ctrl+shift+s
+choose_file 'Save project' "$tmp/Motion.fbproj"
+python3 - "$tmp/Motion.fbproj" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['schemaVersion']==10
+bank=d['patterns'][0]['banks'][0]
+motion=bank['motion']
+assert sorted(motion)==['cutoff','gain'], sorted(motion)
+cutoff=[v for v in motion['cutoff'] if v is not None]
+assert len(cutoff)>=8 and len(set(cutoff))>=4 and motion['cutoff'][16:]==[None]*48, cutoff
+gain=motion['gain']
+assert gain[0]>gain[1]>gain[2]>gain[3]>-60 and gain[4:]==[None]*60, gain
+assert d['mixer']['tracks'][0]['gainDb']==0
+print('Recorded cutoff motion and drawn gain saved as schema 10', cutoff, gain[:4])
+PY
+xdotool windowfocus "$win" key ctrl+o
+choose_file 'Open project' "$tmp/Motion.fbproj"
+xdotool windowfocus "$win" key ctrl+e
+choose_file 'Export WAV' "$tmp/Motion.wav"
+for i in {1..100}; do [[ -s "$tmp/Motion.wav" ]] && break; sleep .1; done
+python3 - "$tmp/Motion.wav" <<'PYTHON'
+import sys, wave
+with wave.open(sys.argv[1]) as wav:
+    assert wav.getnchannels() == 2 and wav.getnframes() > 0
+    assert any(wav.readframes(wav.getnframes()))
+    print('Reopened motion and exported stereo WAV', wav.getnframes())
+PYTHON
+"$tmp/close-window" "$win"
+wait_app
+pid=
+
+launch
 # Change the pattern page, edit page 2 and put that pattern in a song scene.
 xdotool windowfocus "$win" key period
 sleep .35

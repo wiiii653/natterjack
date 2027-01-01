@@ -111,6 +111,22 @@ Select a note or drum step. The four controls below the editor belong to that st
 - The sliders show position within the chosen ranges or **Off**. Double-click to return to **Off**. Titles and tooltips name the chosen lock, range and Off gesture. Locks hold for the step's ratchets and never change the manual knob or row level. The drum **Level lock** changes only local audio; external MIDI velocity and exported MIDI files do not carry locks.
 - Press **F** for **FX + Swing**. Swing at 50% is straight. Try 58% to delay alternate sixteenths. Change **Seed** to generate another sequence of probability decisions. Keep it unchanged to repeat the same performance from the start.
 
+### Record knob movement
+
+![Motion view with a recorded Cutoff sweep](images/motion.png)
+
+Motion remembers how you turn a knob while the pattern plays and repeats it every time round.
+
+1. Start the pattern. Press **Shift + O**, or press **O** and click **Record**. The **Motion** button turns amber and reads **Rec**.
+2. Turn **Cutoff**, or any other control below. Each step that plays takes the value of the knob. Release the mouse to stop writing. For keyboard or MIDI changes, recording continues for about a third of a second after the last change. Go round again to replace what you do not like.
+3. Press **Shift + O** again to stop. Steps with a recorded value ignore the knob now. An amber dot beside a control marks this.
+
+Gain, Pan, both sends and the Crunch controls can move on every track. The synths add Cutoff, Resonance, Env mod, Decay and Accent. A MIDI controller assigned in Song records in the same way.
+
+Press **O** to see and change the movement. Click a control's name to show its steps. Draw with the mouse and drag with the right button to clear steps. On the keyboard, Left and Right choose a step, Up and Down change it, **Enter** takes the knob's value and **Delete** clears it. A thin line shows the knob on the empty steps. **Undo** and **Redo** here cover motion only; one recorded movement is one step.
+
+Motion belongs to the pattern. **Copy**, **Paste** and **Double** take it along. The pattern editor's own **Undo** brings back the notes of a paste; use **Undo** in the Motion view for its motion. **Clear** removes notes only; **Clear all** in the Motion view removes the motion. A step lock is stronger than motion. Recording waits while Song mode is on. WAV exports include motion, stems include all of it except the sends, and MIDI files contain none.
+
 ## Mix the tracks
 
 ![The mixer showing Delay and Reverb sends](images/sends.png)
@@ -119,7 +135,7 @@ The mixer panel on the right shows each track's stereo meter and its **M** and *
 
 Each track has a Delay send and a Reverb send from 0% to 100%, default 0%. Sends are post-fader: they follow track gain, pan, mute and solo. They feed a shared stereo delay and reverb separate from the master rack. The send delay follows **Time** and **Feedback**, and the send reverb follows **Decay**, including Feedback and Decay automation. The master **Delay** and **Reverb** amount knobs and the held **Echo** and **Reverb** gestures affect only the master rack, not the sends. There is no separate return level.
 
-The send returns join the mix before the master rack, so master EQ, drive, distortion, chorus, compression and master tanh apply to them. **Bypass** switches off the master rack only; the sends stay audible. Turning a send down stops new input and lets its echoes ring out. Restarting clears both send effects. While **Mixer** is shown, a small lilac dot on the button marks any send above zero and its tooltip explains the dot. Send changes are part of the shared song and mixer undo, mark the project changed, and **New** resets them to zero. Sends have no MIDI mapping, automation lane or step lock.
+The send returns join the mix before the master rack, so master EQ, drive, distortion, chorus, compression and master tanh apply to them. **Bypass** switches off the master rack only; the sends stay audible. Turning a send down stops new input and lets its echoes ring out. Restarting clears both send effects. While **Mixer** is shown, a small lilac dot on the button marks any send above zero and its tooltip explains the dot. Send changes are part of the shared song and mixer undo, mark the project changed, and **New** resets them to zero. Sends have no MIDI mapping or step lock; [motion](#record-knob-movement) can move them.
 
 ## Automate the mix
 
@@ -179,6 +195,8 @@ Dialogs fit the minimum display. On a HiDPI display the window icon and Sampler 
 | B | Sampler, browser and kits from the step editor |
 | V | Sound, voice presets and master dynamics |
 | C | Chip: per-track Crunch insert. In Live, C launches pattern C instead. |
+| O | Motion: draw and edit knob movement in the selected pattern |
+| Shift + O | Start or stop recording knob movement |
 | R | Keys, pads, recording and MIDI files. The marked letters play notes in this view. |
 | Page Up / Page Down | Previous or next scene range in Song view |
 | L | Live launch pads, recording and groove tools |
@@ -189,7 +207,7 @@ Dialogs fit the minimum display. On a HiDPI display the window icon and Sampler 
 | M | Mute while the clock keeps running |
 | [ and ] | Select the previous or next step |
 | Z / X | On synths, lower or raise pitch by a semitone |
-| Ctrl/Cmd + Z | Undo in the open pattern, Keys, automation, sound or song editor |
+| Ctrl/Cmd + Z | Undo in the open pattern, Keys, motion, automation, sound or song editor |
 | Ctrl/Cmd + Shift + Z | Redo in the open editor |
 | Ctrl/Cmd + Alt + Z | Undo a sound, song or mixer edit from any view. Add Shift for redo |
 | Ctrl/Cmd + N / O / S | New, open or save a project |

@@ -192,6 +192,16 @@ void MixerPanel::poll() {
                     repaint(88 + 6 * j, y - 1, 5, 11);
             litBars[size_t(i)] = mask;
         }
+        // A MIDI controller or the Motion view may have moved the same control.
+        ui::follow(channelGain[size_t(i)], t.gain.load());
+        ui::follow(pan[size_t(i)], t.pan.load());
+        ui::follow(sendDelay[size_t(i)], t.delaySend.load());
+        ui::follow(sendReverb[size_t(i)], t.reverbSend.load());
+        const unsigned moved = t.moves.slot(t.selected()).used;
+        ui::markMotion(channelGain[size_t(i)], (moved >> motion::gain & 1u) != 0);
+        ui::markMotion(pan[size_t(i)], (moved >> motion::pan & 1u) != 0);
+        ui::markMotion(sendDelay[size_t(i)], (moved >> motion::delaySend & 1u) != 0);
+        ui::markMotion(sendReverb[size_t(i)], (moved >> motion::reverbSend & 1u) != 0);
     }
     refreshButton();
 }

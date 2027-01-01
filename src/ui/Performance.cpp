@@ -24,6 +24,9 @@ void Panel::setupStepTools() {
     chip = std::make_unique<ChipView>(*this);
     addChildComponent(*chip);
     chip->setBounds(performance->getBounds());
+    motionView = std::make_unique<MotionView>(*this);
+    addChildComponent(*motionView);
+    motionView->setBounds(performance->getBounds());
     playingView = std::make_unique<PlayView>(*this);
     addChildComponent(*playingView);
     playingView->setBounds(performance->getBounds());
@@ -87,6 +90,7 @@ void Panel::showTimeline(bool visible) {
     if (visible) {
         showEffects(false);
         showChip(false);
+        showMotion(false);
     }
     if (visible) startView(*timelineView);
     coverEditor(visible);
@@ -107,7 +111,10 @@ void Panel::showEffects(bool visible) {
     showLive(false);
     showTimeline(false);
     if (!performance || visible == performance->isVisible()) return;
-    if (visible) showChip(false);
+    if (visible) {
+        showChip(false);
+        showMotion(false);
+    }
     if (visible) startView(*performance);
     coverEditor(visible);
     footerUi->setEffectsActive(visible);

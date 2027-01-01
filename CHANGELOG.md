@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0-dev · Motion (in development)
+
+- **Record knob movement into a pattern.** Press **Shift + O** while a pattern plays and turn a control: each step remembers it. The new **Motion** view (**O**) shows the movement, lets you draw it with the mouse or the keyboard, and has its own undo. It covers gain, pan, sends and Crunch on every track and Cutoff, Resonance, Env mod, Decay and Accent on the synths. A mapped MIDI controller records too. Motion belongs to its pattern, follows launches and songs, and is part of WAV exports and stems. Projects with motion save schema 10 and do not open in 1.2; all others save and sound exactly as in 1.2.1. See [ADR 040](docs/ADR/040-motion.md).
+
 ## 1.2.1-dev · Fixes (in development)
 
 - **Crunch now sounds as designed.** 1.2.0 never told Crunch the sample rate it runs at. With **Filter** on, which is the default, Crunch was silent, so **Mix** only turned the track down, to nothing at 100%, and Level steps, Rate, Push, Low and High did nothing. With Filter off, Low still did nothing. Mix and most other controls were only picked up when playback started. A song that uses Crunch will sound different, and usually louder, than in 1.2.0. Songs with Crunch Mix at 0% are unchanged. See [ADR 033](docs/ADR/033-track-crunch.md#fixed-in-121).

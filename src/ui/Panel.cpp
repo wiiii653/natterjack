@@ -6,7 +6,7 @@ namespace fb {
 using namespace juce;
 using namespace ui;
 Panel::Panel(Device& d, juce::File recoveryFolder) : device(d),
-    editors{PatternEditor(d.engine.bass[0]), PatternEditor(d.engine.bass[1])} {
+    editors{PatternEditor(d.engine.bass[0]), PatternEditor(d.engine.bass[1])}, motionEdits(d.engine) {
     recoveryRoot = std::move(recoveryFolder);
     setTitle("Natterjack groovebox");
     setSize(1260, 726);
@@ -115,6 +115,7 @@ Panel::Panel(Device& d, juce::File recoveryFolder) : device(d),
     trackActions.onHistory = [this](bool redo) { patternHistory(redo); };
     trackActions.onSample = [this] { showSampler(true); };
     trackActions.onChip = [this] { showChip(!chip->isVisible()); };
+    trackActions.onMotion = [this] { showMotion(!motionView->isVisible()); };
     trackControlsUi = std::make_unique<TrackControls>(device.engine, std::move(trackActions));
     addAndMakeVisible(*trackControlsUi);
     trackControlsUi->setBounds(20, 160, 920, 235);
@@ -191,6 +192,7 @@ void Panel::applyLayout(const ui::Layout& next) {
         place(*chip, layout.chip);
         if (chip->isVisible()) placeChipButton();
     }
+    if (motionView) place(*motionView, layout.motion);
     if (live) place(*live, layout.live);
     if (timelineView) place(*timelineView, layout.timeline);
     if (performance) place(*performance, layout.performance);
@@ -249,9 +251,10 @@ void Panel::selectTrack(int i, bool stay) {
     const bool sampling = sampler && sampler->isVisible() && i >= 2;
     const bool editingSound = sound && sound->isVisible() && i < 2;
     const bool editingChip = chip && chip->isVisible();
+    const bool editingMotion = motionView && motionView->isVisible();
     const bool playing = playingView && playingView->isVisible();
     if (playing) playingView->finish();
-    if (!stay && !rolling && !sampling && !editingSound && !editingChip && !playing) showEffects(false);
+    if (!stay && !rolling && !sampling && !editingSound && !editingChip && !editingMotion && !playing) showEffects(false);
     editor().endDrag();
     if (!isKit())
         selections[track] = selected;
@@ -274,6 +277,7 @@ void Panel::selectTrack(int i, bool stay) {
     if (sampling) sampler->sync(grid().selectedRow());
     if (editingSound) sound->sync();
     if (editingChip) chip->sync();
+    if (editingMotion) motionView->sync();
     if (playing) playingView->sync();
     if (live && live->isVisible()) live->poll();
 }
@@ -287,6 +291,10 @@ void Panel::refreshEditor() {
 }
 
 void Panel::syncVoice() {
+    // A preset or an undone mixer change moves controls without the user
+    // playing them, so motion recording must not take the jump.
+    motionEdits.finish();
+    motionEdits.sync();
     if (isKit()) return;
     voiceUi->sync();
 }
@@ -400,11 +408,16 @@ bool Panel::keyPressed(const KeyPress& key) {
             playingView->history(key.getModifiers().isShiftDown());
             return true;
         }
+        if (motionView->isVisible() && !key.getModifiers().isAltDown()) {
+            motionView->history(key.getModifiers().isShiftDown());
+            return true;
+        }
         if (sound->isVisible() || chip->isVisible() || timelineView->isVisible()
             || key.getModifiers().isAltDown()) {
             live->finish();
             timelineView->history(key.getModifiers().isShiftDown());
             if (chip && chip->isVisible()) chip->sync();
+            if (motionView->isVisible()) motionView->sync();
             return true;
         }
         if (performance->isVisible()) {
@@ -426,6 +439,10 @@ bool Panel::keyPressed(const KeyPress& key) {
         else if (letter == 'N') projectUi->triggerNew();
         else if (letter == 'E') projectUi->triggerExport();
         else return false;
+        return true;
+    }
+    if (letter == 'O' && key.getModifiers().isShiftDown()) {
+        recordMotion(!motionEdits.recording());
         return true;
     }
     if (key.getModifiers().isAnyModifierKeyDown())
@@ -453,6 +470,8 @@ bool Panel::keyPressed(const KeyPress& key) {
     // In Live, A to D launch patterns.
     else if ((letter == 'C' && !live->isVisible()) || (key == KeyPress::escapeKey && chip->isVisible()))
         showChip(!chip->isVisible());
+    else if (letter == 'O' || (key == KeyPress::escapeKey && motionView->isVisible()))
+        showMotion(!motionView->isVisible());
     else if (letter == 'L' || (key == KeyPress::escapeKey && live->isVisible()))
         showLive(!live->isVisible());
     else if (letter == 'T' || (key == KeyPress::escapeKey && timelineView->isVisible()))
@@ -468,7 +487,7 @@ bool Panel::keyPressed(const KeyPress& key) {
     }
     else if (key.isKeyCode(',') || key.isKeyCode('.')) {
         if (roll->isVisible() || sampler->isVisible() || playingView->isVisible()
-            || sound->isVisible() || chip->isVisible() || performance->isVisible()
+            || sound->isVisible() || chip->isVisible() || motionView->isVisible() || performance->isVisible()
             || timelineView->isVisible()) return false;
         changePatternPage(key.isKeyCode(',') ? -1 : 1);
         return true;
@@ -479,7 +498,7 @@ bool Panel::keyPressed(const KeyPress& key) {
         if (track != previous) announce(ui::trackName(track));
     }
     else if (roll->isVisible() || sampler->isVisible() || playingView->isVisible()
-             || sound->isVisible() || chip->isVisible() || performance->isVisible()
+             || sound->isVisible() || chip->isVisible() || motionView->isVisible() || performance->isVisible()
              || timelineView->isVisible()) return false;
     else if (isKit()) {
         if (letter == 'A' || letter == 'G') grid().toggle(letter == 'A');
@@ -588,6 +607,11 @@ void Panel::pollUi() {
     if (roll->isVisible()) roll->poll();
     if (sound->isVisible()) sound->poll();
     if (chip && chip->isVisible()) chip->poll();
+    // After the MIDI controllers above, so a mapped knob is recorded as well.
+    motionEdits.poll(ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown());
+    if (motionView->isVisible()) motionView->poll();
+    trackControlsUi->updateMotion(motionEdits.recording());
+    voiceUi->markMotions();
     pollWorkspace();
     if (performance->isVisible()) performance->poll();
     const bool ready = device.ready();
